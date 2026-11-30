@@ -4,7 +4,7 @@
 
 | Colour | Meaning | Small button |
 |---|---|---|
-| Grey | Blank | |
+| White | Blank | |
 | Yellow | The kitchen is still cooking | Eye: open the whole order |
 | Blue | Running, with nothing left to cook, or a saved bill not yet printed | Open it, or settle the bill |
 | Green | Bill printed, not settled | Settle it |

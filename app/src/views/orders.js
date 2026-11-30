@@ -154,7 +154,7 @@ export function ordersView(root, { params }) {
           load();
         }, 'line'),
         h('span.grow'),
-        h('div.legend', [['Saved Bill', '#fff'], ['Printed Bill', '#76cf62'], ['Cancelled Bill', '#ff9166'], ['Paid', '#fbdcb4']]
+        h('div.legend', [['Saved Bill', '#fff'], ['Printed Bill', '#bfe6c5'], ['Cancelled Bill', '#f7cbbf'], ['Paid', '#faedc9']]
           .map(([label, color]) => h('span', h('i', { style: { background: color } }), label)))),
       result ? table : h('p', 'Loading…'),
       result?.total > rows.length && h('p', `Showing the latest ${rows.length} of ${result.total}. Use Search or Get Past Orders to find older ones.`));

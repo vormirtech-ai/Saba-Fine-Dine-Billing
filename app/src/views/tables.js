@@ -18,8 +18,8 @@ export function tableState(order) {
 }
 
 const LEGEND = [
-  ['Blank Table', '#f3f3f3'], ['Running Table', '#7cd4f7'], ['Printed Table', '#6ccb5f'],
-  ['Paid Table', '#f7cf9b'], ['Running KOT Table', '#ffd000'],
+  ['Blank Table', '#ffffff'], ['Running Table', '#8fc3e6'], ['Printed Table', '#86cc91'],
+  ['Paid Table', '#f3e0ac'], ['Running KOT Table', '#f7cf3d'],
 ];
 
 export function tablesView(root) {

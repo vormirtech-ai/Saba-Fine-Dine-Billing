@@ -6,7 +6,7 @@
 // Starts with STORAGE from config.js. Other apps share this address, so only
 // caches whose names start with it may be deleted.
 const PREFIX = 'saba-billing-3e7a-';
-const CACHE = `${PREFIX}3.0.1`;
+const CACHE = `${PREFIX}3.1.0`;
 const FILES = [
   './', 'index.html', 'manifest.webmanifest', 'saba-setup.sql', 'styles/app.css',
   'assets/saba-icon.png', 'assets/saba-logo.png',

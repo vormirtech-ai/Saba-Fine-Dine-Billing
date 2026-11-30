@@ -147,7 +147,7 @@ export async function openSharing() {
       admin && !on && button('Connect', () => close('connect')),
       on && can('bill|setup') && button('Sync now', () => close('sync')),
       admin && on && button('Pair a device', () => close('pair'), 'slate'),
-      admin && on && button('Turn off', () => close('off'), 'redline'),
+      admin && on && button('Turn off', () => close('off'), 'danger'),
     ].filter(Boolean),
   }));
   if (choice === 'sql') { await showSql(); openSharing(); }
@@ -195,7 +195,7 @@ export function backupModule(body) {
         app.client.mode === 'server' && h('p', 'The till computer also saves a backup when it starts and once a day, in data/backups. Copy those to another drive too.'),
         button('Save backup file', async () => { if (await saveBackupFile()) toast('Check your downloads for the backup.'); })),
       h('div.card-box', h('h2', 'Restore a backup'), h('p', 'This replaces the records on this till.'), file,
-        button('Restore', restore, 'redline'))));
+        button('Restore', restore, 'danger'))));
 }
 
 export const pinDialog = (user, done) => formDialog(`PIN for ${user.name}`, [

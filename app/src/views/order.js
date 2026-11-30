@@ -645,21 +645,21 @@ export function orderView(root, { params }) {
         can('bill') && button('Release Table', async () => {
           if (await act('releaseTable', { orderId: order.id, rev: order.rev })) afterwards('DINE');
         }, 'slate'),
-        can('orders') && button('Cancel', cancelBill, 'redline'));
+        can('orders') && button('Cancel', cancelBill, 'danger'));
     }
     const bill = can('bill');
     if (order?.payments.length && order.bill) {
       return h('div.cart-actions',
         button('Print', () => act('markPrinted', { orderId: order.id }).then(reload)),
         button('eBill', () => ebillDialog(order.id)),
-        can('orders') && button('Cancel', cancelBill, 'redline'));
+        can('orders') && button('Cancel', cancelBill, 'danger'));
     }
     return h('div.cart-actions',
       bill && button('Save', () => save()),
       bill && button('Save & Print', () => save({ print: true })),
       bill && button('Save & eBill', () => save({ ebill: true })),
       order?.bill && bill && button('Save & Kot Print', () => save({ printKot: true }), 'slate'),
-      order?.bill && can('orders') && button('Cancel', cancelBill, 'redline'),
+      order?.bill && can('orders') && button('Cancel', cancelBill, 'danger'),
       !order?.bill && button('KOT', () => sendKot(false), 'slate'),
       !order?.bill && button('KOT & Print', () => sendKot(true), 'slate'),
       !order && !adding && button('Hold', hold, 'line'));

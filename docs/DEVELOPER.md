@@ -67,6 +67,17 @@ old database before you release the first one.
 
 When you find a bug, write a test that fails because of it, then fix it.
 
+## Colours
+
+They come from the logo and are named at the top of `app.css`. Use those names,
+not new colour values. Gold marks the main action and the current choice. Red is
+only for warnings and for removing things. The `btn red` and `btn redline` class
+names were kept when the buttons turned gold, so no working code had to change.
+Veg, non-veg, egg and status colours carry meaning and are not brand colours.
+`kitchen.js`, `orders.js` and `tables.js` also hold colours for tickets and
+legends, so keep those in step. Put the logo on ivory: its lettering is navy.
+Normal text needs a contrast of at least 4.5 to 1.
+
 ## Sharing
 
 `SYNC` in `config.js` is the safety argument. Read it before changing sync.

@@ -2,7 +2,7 @@
  * Every default an operator might want to change, and the one table that says
  * who may do what. Settings saved in the app override DEFAULT_SETTINGS.
  */
-export const APP = { id: 'saba-pos', name: 'Saba Restaurant Suite', short: 'Saba', version: '3.0.1' };
+export const APP = { id: 'saba-pos', name: 'Saba Restaurant Suite', short: 'Saba', version: '3.1.0' };
 
 /**
  * Starts the name of everything this app keeps in a browser. Never change it:

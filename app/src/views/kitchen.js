@@ -5,10 +5,10 @@ import { act, app, ask, can, go, now, watch } from '../core/app.js';
 import { h, fill, icon, button, emptyState, formDialog, tabs, toast } from '../core/ui.js';
 
 const COLORS = {
-  DELIVERY: ['Delivery', '#0b7a1e', '#fff'],
-  LATE: ['Limit Exceed', '#e8590c', '#111'],
-  DINE: ['Dine In', '#fcb316', '#221a00'],
-  PICKUP: ['Pick Up', '#1098ad', '#071f23'],
+  DELIVERY: ['Delivery', '#0f5a4a', '#fff'],
+  LATE: ['Limit Exceed', '#a8232e', '#fff'],
+  DINE: ['Dine In', '#dfbb78', '#011b32'],
+  PICKUP: ['Pick Up', '#2b5f8a', '#fff'],
 };
 const STAGES = {
   PREPARING: 'Preparing', FOOD_READY: 'Food Ready', DISPATCHED: 'Dispatched', DELIVERED: 'Delivered', PICKED_UP: 'Picked Up',
