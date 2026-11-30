@@ -2,7 +2,15 @@
  * Every default an operator might want to change, and the one table that says
  * who may do what. Settings saved in the app override DEFAULT_SETTINGS.
  */
-export const APP = { id: 'saba-pos', name: 'Saba Restaurant Suite', short: 'Saba', version: '3.0.0' };
+export const APP = { id: 'saba-pos', name: 'Saba Restaurant Suite', short: 'Saba', version: '3.0.1' };
+
+/**
+ * Starts the name of everything this app keeps in a browser. Never change it:
+ * saved bills would seem to vanish. It is unusual on purpose. Every GitHub Pages
+ * site on one account shares one set of browser storage, and version 3.0.0's
+ * plain "saba" was already taken by other apps there, so it could not start.
+ */
+export const STORAGE = 'saba-billing-3e7a';
 
 export const DEFAULT_SETTINGS = {
   id: 'main',

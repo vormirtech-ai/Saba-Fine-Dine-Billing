@@ -3,7 +3,10 @@
  * updates arrive at once, and falls back to the last copy. The server version
  * never uses it, and it never touches database requests.
  */
-const CACHE = 'saba-3';
+// Starts with STORAGE from config.js. Other apps share this address, so only
+// caches whose names start with it may be deleted.
+const PREFIX = 'saba-billing-3e7a-';
+const CACHE = `${PREFIX}3.0.1`;
 const FILES = [
   './', 'index.html', 'manifest.webmanifest', 'saba-setup.sql', 'styles/app.css',
   'assets/saba-icon.png', 'assets/saba-logo.png',
@@ -24,8 +27,7 @@ self.addEventListener('install', (event) => {
 
 self.addEventListener('activate', (event) => {
   event.waitUntil(caches.keys()
-    // Other apps can share this address, so only remove Saba's old copies.
-    .then((names) => Promise.all(names.filter((name) => name.startsWith('saba-') && name !== CACHE)
+    .then((names) => Promise.all(names.filter((name) => name.startsWith(PREFIX) && name !== CACHE)
       .map((name) => caches.delete(name))))
     .then(() => self.clients.claim()));
 });

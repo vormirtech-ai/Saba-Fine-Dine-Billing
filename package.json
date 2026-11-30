@@ -1,6 +1,6 @@
 {
   "name": "saba-pos",
-  "version": "3.0.0",
+  "version": "3.0.1",
   "private": true,
   "description": "Billing, kitchen tickets and table management for restaurants. Works offline and has no dependencies.",
   "type": "module",

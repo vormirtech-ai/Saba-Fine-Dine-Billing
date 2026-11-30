@@ -84,9 +84,9 @@ Saba starts with a sample menu and tables. Change them in Configuration.
 ## Tests
 
 ```
-npm test               81 tests: rules, server, printing, sharing, both versions compared
+npm test               82 tests: rules, server, printing, sharing, both versions compared
 npm run sabotage       breaks 23 rules one at a time and checks the tests notice
-npm run test:browser   22 tests in real Chromium (needs Python and Playwright)
+npm run test:browser   27 tests in real Chromium (needs Python and Playwright)
 ```
 
 `npm test` uses real servers, real SQLite databases and real HTTP. Sharing is

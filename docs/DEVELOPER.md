@@ -106,6 +106,16 @@ Search the code for `shortcut:`.
 - PINs are never shared, so joining a device does not let staff sign in there
   until its Admin sets their PINs.
 
+## Browser storage is shared
+
+Every GitHub Pages site on one account has the same address, so they all share
+IndexedDB, localStorage, caches, locks and channels. Start every name with
+`STORAGE` from `config.js`, and **never change `STORAGE`**. A copy of this app
+published on the same account shares the same records, unless you give the copy
+its own `STORAGE` before anyone uses it. Sites there can also read and change
+each other's storage, so only publish code you trust. A custom domain gives a
+site its own storage. Save a backup before moving, because records do not follow.
+
 ## Failures the first build found
 
 - `.tile.kot` and `.kot` shared a class name, which cut off the eye icon.
@@ -115,6 +125,12 @@ Search the code for `shortcut:`.
   not shrink. Use `minmax(0, 1fr)`.
 - The finger-sized eye button covered the amount on a table. Nothing overflowed,
   so only a screenshot showed it. There is now a test.
+- **3.0.0 would not start on the owner's own browser.** It called its database
+  `saba`. Another app on the same GitHub Pages address already had a `saba`
+  database at version 2, and two others used version 1. The browser tests always
+  began with empty storage, and so did the check of the live site. 3.0.1 uses its
+  own name and moves 3.0.0's records. `tests/browser/idb-3.0.0.js` is the old
+  code, kept so the tests can make a real old database.
 - Four of the first 23 deliberate breaks were missed. Three showed missing tests:
   a second safeguard hid one, SQLite's own outbox was never tested, and tips were
   checked against the total but not the balance. The fourth break did no harm, so

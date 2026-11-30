@@ -1,4 +1,5 @@
 /** Every report uses this one screen. */
+import { STORAGE } from '../shared/config.js';
 import { qtyText, rupees } from '../shared/money.js';
 import { REPORT_NAMES } from '../shared/reports.js';
 import { toCsv } from '../core/csv.js';
@@ -11,7 +12,7 @@ const exported = (type, value) => ({ money: (value || 0) / 100, qty: (value || 0
 
 export function reportView(root, { parts }) {
   const name = Object.hasOwn(REPORT_NAMES, parts[1] || '') ? parts[1] : 'sales';
-  const key = `saba.report.${name}`;
+  const key = `${STORAGE}.report.${name}`;
   let saved = {};
   try { saved = JSON.parse(localStorage.getItem(key)) || {}; } catch { /* use the defaults */ }
   let hidden = new Set(Array.isArray(saved.hidden) ? saved.hidden : []);

@@ -120,6 +120,11 @@ Pages needs a public repository, unless your GitHub plan includes it for private
 ones. To use another static host, copy the `app` folder to it and use https.
 Keep only one workflow that publishes to Pages.
 
+All of your GitHub Pages sites share the same browser storage. Saba uses its own
+names there, but **clearing one site's data clears it for all of them**. Save a
+backup first. Do not publish a second copy of Saba on the same account unless you
+have read "Browser storage is shared" in [DEVELOPER.md](DEVELOPER.md).
+
 ## Updating
 
 1. Save a backup file and copy it somewhere safe.

@@ -7,6 +7,7 @@ reloads, tabs, offline loading and layout.
     python tests/browser/run.py layout     tests with "layout" in their name
 """
 import contextlib
+import os
 import re
 import shutil
 import tempfile
@@ -17,6 +18,8 @@ from kit import Process, Till, fits, free_port, run, wait_for
 
 play = None
 chrome = None
+# The database this app keeps its records in.
+STORE = 'saba-billing-3e7a'
 
 
 @contextlib.contextmanager
@@ -43,7 +46,7 @@ def till(url=None, install=True, **options):
 def records(page, kind=None):
     """Reads IndexedDB directly, to check what was really saved."""
     rows = page.evaluate('''() => new Promise((done) => {
-      const open = indexedDB.open('saba');
+      const open = indexedDB.open('saba-billing-3e7a');
       open.onsuccess = () => {
         const all = open.result.transaction('records').objectStore('records').getAll();
         all.onsuccess = () => { open.result.close(); done(all.result); };
@@ -54,7 +57,7 @@ def records(page, kind=None):
 
 def outbox(page):
     return page.evaluate('''() => new Promise((done) => {
-      const open = indexedDB.open('saba');
+      const open = indexedDB.open('saba-billing-3e7a');
       open.onsuccess = () => {
         const all = open.result.transaction('outbox').objectStore('outbox').getAll();
         all.onsuccess = () => { open.result.close(); done(all.result); };
@@ -449,7 +452,7 @@ def a_half_cleared_till_is_never_set_up_again():
     with till() as t:
         send_kot(t, '4', 'Rasmalai')
         t.page.evaluate('''() => new Promise((done) => {
-          const open = indexedDB.open('saba');
+          const open = indexedDB.open('saba-billing-3e7a');
           open.onsuccess = () => {
             const tx = open.result.transaction('records', 'readwrite');
             const store = tx.objectStore('records');
@@ -496,6 +499,187 @@ def a_backup_file_restores_the_till():
         t.click('Yes, restore now')
         t.sign_in(t.pin)
         assert len(records(t.page, 'orders')) == 1
+
+
+# ------------------------------------------------- sharing an address with other apps
+#
+# Every GitHub Pages site on one account has the same address, so they all share
+# one set of browser storage. Version 3.0.0 called its database "saba", and so
+# did other apps there. The tests always began with an empty browser, so none of
+# them noticed.
+
+
+def other_app(page, version, stores=('kv',)):
+    """Does what another app would do: opens "saba" its own way and saves a record."""
+    page.evaluate("""([version, stores]) => new Promise((done, fail) => {
+      const open = indexedDB.open('saba', version);
+      open.onupgradeneeded = () => {
+        for (const s of stores) {
+          if (!open.result.objectStoreNames.contains(s)) open.result.createObjectStore(s, { keyPath: 'id' });
+        }
+      };
+      open.onerror = () => fail(open.error);
+      open.onblocked = () => fail(new Error('blocked'));
+      // An error thrown in here would not reject the promise, and the test would hang.
+      open.onsuccess = () => {
+        try {
+          const tx = open.result.transaction(stores[0], 'readwrite');
+          tx.objectStore(stores[0]).put({ id: 'theirs', value: 'keep me' });
+          tx.oncomplete = () => { open.result.close(); done(); };
+        } catch (error) { open.result.close(); fail(error); }
+      };
+    })""", [version, list(stores)])
+
+
+def look_at(page, name):
+    """The version and contents of a database, or None. Never creates one."""
+    return page.evaluate("""async (name) => {
+      const found = (await indexedDB.databases()).find((d) => d.name === name);
+      if (!found) return null;
+      return new Promise((done, fail) => {
+        const open = indexedDB.open(name);
+        open.onerror = () => fail(open.error);
+        open.onsuccess = () => {
+          const db = open.result;
+          const names = [...db.objectStoreNames];
+          const out = { version: db.version, stores: {} };
+          if (!names.length) { db.close(); done(out); return; }
+          const tx = db.transaction(names);
+          for (const s of names) {
+            const all = tx.objectStore(s).getAll();
+            all.onsuccess = () => { out.stores[s] = all.result; };
+          }
+          tx.oncomplete = () => { db.close(); done(out); };
+        };
+      });
+    }""", name)
+
+
+def use_old_version(page):
+    """Runs the app with the storage code that version 3.0.0 published."""
+    page.route('**/src/db/idb.js', lambda route: route.fulfill(
+        path=os.path.join(os.path.dirname(__file__), 'idb-3.0.0.js'), content_type='text/javascript'))
+
+
+def forget_sign_in(page):
+    """Version 3.0.0 kept the sign-in under another name, so an update asks for the PIN."""
+    page.evaluate("name => localStorage.removeItem(name + '.session')", STORE)
+
+
+def it_starts_beside_other_apps_and_leaves_their_data_alone():
+    with site() as url:
+        for version in (1, 2, 7):
+            with till(url, install=False) as t:
+                # A plain file on the same address, so this happens before Saba runs.
+                t.page.goto(url + 'manifest.webmanifest')
+                other_app(t.page, version)
+                t.page.evaluate("""async () => {
+                  localStorage.setItem('saba.session', 'theirs');
+                  await (await caches.open('saba-other-app')).put('/theirs', new Response('keep me'));
+                }""")
+                before = look_at(t.page, 'saba')
+                t.install()
+                send_kot(t, '4', 'Rasmalai')
+                t.page.evaluate('navigator.serviceWorker.ready.then(() => true)')
+                t.page.reload()
+                t.page.locator('.tables').wait_for()
+                assert '25.00' in t.tile('4').inner_text()
+                assert look_at(t.page, 'saba') == before, f'changed another app at version {version}'
+                assert t.page.evaluate("localStorage.getItem('saba.session')") == 'theirs'
+                t.click('Logout')
+                t.page.get_by_role('button', name='Sign in').wait_for()
+                assert t.page.evaluate("localStorage.getItem('saba.session')") == 'theirs'
+                assert 'saba-other-app' in t.page.evaluate('caches.keys()')
+
+
+def another_app_still_works_when_it_is_opened_after_saba():
+    with till() as t:
+        send_kot(t, '4', 'Rasmalai')
+        for version in (1, 2):
+            other_app(t.page, version)
+        assert look_at(t.page, 'saba')['stores'] == {'kv': [{'id': 'theirs', 'value': 'keep me'}]}
+        t.page.reload()
+        t.page.locator('.tables').wait_for()
+        assert '25.00' in t.tile('4').inner_text()
+
+
+def records_from_version_3_0_0_are_moved_not_lost():
+    with till(install=False, service_workers='block') as t:
+        use_old_version(t.page)
+        t.install()
+        send_kot(t, '4', 'Rasmalai')
+        pickup(t, 'Veg Burger')
+        old = look_at(t.page, 'saba')
+        # A second tab is still running the old version when the new one opens.
+        late = Till(t.page.context.new_page(), t.url)
+        use_old_version(late.page)
+        late.page.goto(t.url)
+        late.page.locator('.tables').wait_for()
+        late.page.unroute('**/src/db/idb.js')
+
+        forget_sign_in(t.page)
+        t.page.unroute('**/src/db/idb.js')
+        t.page.goto(t.url)
+        t.page.get_by_role('button', name='Sign in').wait_for()
+        new = look_at(t.page, STORE)
+        for store in ('records', 'outbox'):
+            key = (lambda r: (r['kind'], r['id'])) if store == 'records' else (lambda r: r['key'])
+            # Signing in changes only sessions and lockouts, so leave those out.
+            rows = lambda db: sorted((r for r in db['stores'][store]
+                                      if r.get('kind') not in ('sessions', 'attempts')), key=key)
+            assert rows(new) == rows(old), f'{store} differ'
+        # Left behind, this would break other apps that use the name "saba".
+        assert look_at(t.page, 'saba') is None
+        t.sign_in(t.pin)  # the PIN moved too
+        assert '25.00' in t.tile('4').inner_text()
+        wait_for(lambda: late.page.get_by_role('button', name='Sign in').or_(
+            late.page.locator('.tables')).count() > 0, what='the old tab reloading')
+        assert look_at(t.page, 'saba') is None, 'the old tab must not bring the old database back'
+        pickup(t, 'Rasmalai')
+        numbers = [o['bill']['no'] for o in records(t.page, 'orders') if o.get('bill')]
+        assert sorted(numbers) == [1, 2], numbers
+
+
+def records_are_rescued_from_a_database_another_app_has_changed():
+    with till(install=False, service_workers='block') as t:
+        use_old_version(t.page)
+        t.install()
+        send_kot(t, '4', 'Rasmalai')
+        t.page.goto(t.url + 'manifest.webmanifest')
+        other_app(t.page, 2)
+        mixed = look_at(t.page, 'saba')
+        forget_sign_in(t.page)
+        t.page.unroute('**/src/db/idb.js')
+        t.page.goto(t.url)
+        t.sign_in(t.pin)
+        assert '25.00' in t.tile('4').inner_text()
+        assert look_at(t.page, 'saba') == mixed, 'a database another app uses must not be changed'
+
+
+def if_moving_records_fails_setup_is_never_offered():
+    with till(install=False, service_workers='block') as t:
+        use_old_version(t.page)
+        t.install()
+        send_kot(t, '4', 'Rasmalai')
+        old = look_at(t.page, 'saba')
+        forget_sign_in(t.page)
+        broken = t.page.context.new_page()
+        broken.add_init_script("""const put = IDBObjectStore.prototype.put; let n = 0;
+          IDBObjectStore.prototype.put = function (...args) {
+            n += 1;
+            if (n === 50) throw new DOMException('full', 'QuotaExceededError');
+            return put.apply(this, args);
+          };""")
+        t.page.close()
+        broken.goto(t.url)
+        broken.get_by_text('Saba could not start').wait_for()
+        assert broken.get_by_text('Set up this till').count() == 0
+        assert look_at(broken, 'saba') == old, 'the old records must be untouched'
+        assert not (look_at(broken, STORE) or {'stores': {}})['stores'].get('records'), 'half a move was kept'
+        t.page = broken.context.new_page()
+        t.page.goto(t.url)
+        t.sign_in(t.pin)
+        assert '25.00' in t.tile('4').inner_text()
 
 
 # ------------------------------------------------------------------- sharing
@@ -666,6 +850,11 @@ if __name__ == '__main__':
             everything_survives_closing_the_tab, two_tabs_share_one_till_and_two_browsers_do_not,
             five_edits_wait_as_one_entry, a_half_cleared_till_is_never_set_up_again,
             it_opens_and_takes_orders_with_no_internet, a_backup_file_restores_the_till,
+            it_starts_beside_other_apps_and_leaves_their_data_alone,
+            another_app_still_works_when_it_is_opened_after_saba,
+            records_from_version_3_0_0_are_moved_not_lost,
+            records_are_rescued_from_a_database_another_app_has_changed,
+            if_moving_records_fails_setup_is_never_offered,
             two_devices_share_a_menu_and_bills, screens_on_one_server_stay_together_and_survive_a_wifi_fault,
             layout_holds_at_every_size_and_sign_out_is_always_reachable,
             a_missing_file_is_named_instead_of_loading_for_ever,

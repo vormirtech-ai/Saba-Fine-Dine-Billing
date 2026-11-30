@@ -1,9 +1,10 @@
 /** Sharing between tills, pairing, backups and PINs. */
+import { STORAGE } from '../shared/config.js';
 import { app, attempt, can, download, refresh } from '../core/app.js';
 import { qrCanvas } from '../core/qr.js';
 import { h, fill, alertBox, button, confirmBox, dialog, formDialog, toast } from '../core/ui.js';
 
-const PENDING = 'saba.pairing';
+const PENDING = `${STORAGE}.pairing`;
 
 /* --------------------------------------------------------------- pairing --- */
 

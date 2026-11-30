@@ -7,6 +7,7 @@
  * taken when the till has not recorded it.
  */
 import { MODE } from '../mode.js';
+import { STORAGE } from '../shared/config.js';
 import { Refusal } from '../shared/unit.js';
 import { uid } from './crypto.js';
 
@@ -15,6 +16,8 @@ export const newOpId = () => uid('op');
 /* ---------------------------------------------------------- server till --- */
 
 const QUEUEABLE = ['sendKot', 'setKotStatus'];
+// Only the server version uses this, at its own address. Renaming it would lose
+// any kitchen orders still waiting to be sent.
 const QUEUE_KEY = 'saba.waiting';
 
 export function readQueue(storage) {
@@ -184,7 +187,7 @@ export function createServerClient({ fetch, storage, EventSource, base = '' }) {
 
 /* --------------------------------------------------------- browser till --- */
 
-const TOKEN_KEY = 'saba.session';
+const TOKEN_KEY = `${STORAGE}.session`;
 
 async function createBrowserClient() {
   const [{ openStore }, { createTill }, { createCloud }, { crypto }, { allowed }] = await Promise.all([
@@ -194,7 +197,7 @@ async function createBrowserClient() {
   const till = await createTill({ store: await openStore(), crypto, uid, host: 'browser' });
   const cloud = createCloud({ till, fetch: (...args) => globalThis.fetch(...args) });
   const changes = new Set();
-  const channel = globalThis.BroadcastChannel && new BroadcastChannel('saba-till');
+  const channel = globalThis.BroadcastChannel && new BroadcastChannel(STORAGE);
   till.onChange(() => {
     channel?.postMessage('change');
     for (const listener of changes) listener({});

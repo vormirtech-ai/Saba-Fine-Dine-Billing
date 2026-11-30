@@ -2,6 +2,7 @@ import { readdirSync, readFileSync, existsSync } from 'node:fs';
 import { suite, test, equal, deepEqual, ok } from './kit.mjs';
 import { qrGrid } from '../app/src/core/qr.js';
 import { parseCsv, toCsv } from '../app/src/core/csv.js';
+import { APP, STORAGE } from '../app/src/shared/config.js';
 import { COMMANDS } from '../app/src/shared/commands.js';
 import { QUERIES } from '../app/src/shared/queries.js';
 
@@ -19,6 +20,23 @@ test('the offline copy lists every file the app needs', () => {
   const files = new Function(`${source}; return FILES;`)();
   deepEqual(scripts.filter((file) => !files.includes(file)), []);
   deepEqual(files.filter((file) => file !== './' && !existsSync(new URL(file, root))), []);
+});
+
+test('everything kept in the browser has this app’s own name', () => {
+  // Saved records are under this name. Changing it would hide them.
+  equal(STORAGE, 'saba-billing-3e7a');
+  const sw = read('sw.js');
+  ok(sw.includes(`const PREFIX = '${STORAGE}-';`) && sw.includes(`\`\${PREFIX}${APP.version}\``), 'sw.js');
+  ok(sw.includes('name.startsWith(PREFIX)'), 'only this app’s caches may be deleted');
+  equal(JSON.parse(readFileSync(new URL('../package.json', root))).version, APP.version);
+  const allowed = { 'src/db/idb.js': ['saba', 'saba-till'], 'src/net/client.js': ['saba.waiting'] };
+  for (const file of scripts) {
+    const code = read(file).replace(/\/\*[\s\S]*?\*\/|\/\/.*$/gm, '');
+    for (const [, name] of code.matchAll(/['"`](saba(?:[.-][\w-]+)?)(?:\.\$\{\w+\})?['"`]/g)) {
+      const fine = [STORAGE, APP.id, 'saba-setup'].includes(name) || allowed[file]?.includes(name);
+      ok(fine, `${file} uses the shared name "${name}"`);
+    }
+  }
 });
 
 test('every import points at a real file and a name it exports', async () => {
