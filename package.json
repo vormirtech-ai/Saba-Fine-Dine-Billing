@@ -1,0 +1,16 @@
+{
+  "name": "saba-pos",
+  "version": "3.0.0",
+  "private": true,
+  "description": "Billing, kitchen tickets and table management for restaurants. Works offline and has no dependencies.",
+  "type": "module",
+  "engines": { "node": ">=22.13" },
+  "scripts": {
+    "start": "node server/main.js",
+    "recover": "node server/recover.js",
+    "browser": "node tools/serve.mjs",
+    "test": "node tests/all.mjs",
+    "test:browser": "python tests/browser/run.py",
+    "sabotage": "node tools/sabotage.mjs"
+  }
+}

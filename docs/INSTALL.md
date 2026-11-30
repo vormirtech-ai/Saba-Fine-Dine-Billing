@@ -1,0 +1,127 @@
+# Installing Saba
+
+## The till computer (server version)
+
+1. Install [Node.js](https://nodejs.org) 22.13 or newer.
+2. Copy this folder onto the computer, for example to `C:\saba-pos`.
+3. Double-click `start.bat` (Windows), or run `npm start`.
+4. **Write down the Admin PIN.** It is shown only once.
+5. Open http://localhost:8080 and sign in.
+
+Records are kept in `data/saba.db`, and backups in `data/backups`. Never copy
+`saba.db` by itself while Saba is running, because recent changes may still be
+in the files beside it. Use the backup files instead.
+
+### Other screens
+
+Connect each device to the same wi-fi and open the "On other screens" address
+shown when Saba starts, such as `http://192.168.1.20:8080`. If it does not open:
+
+- **Windows Firewall:** allow Node.js on **Private** networks, not Public ones.
+- **Address changes:** reserve the till computer's address in the router settings.
+- **Guest wi-fi:** it usually blocks devices from reaching each other. Use the staff one.
+
+If you use a full domain name on your own network, add it to `SABA_HOSTS`. Saba
+refuses names it does not know, which stops other websites from reaching the till.
+
+### Start again after a power cut
+
+**Windows.** Open Task Scheduler and choose Create Task:
+
+- General: **Run whether user is logged on or not**.
+- Triggers: **At startup**.
+- Actions: start `C:\Program Files\nodejs\node.exe`, with arguments
+  `server/main.js`, starting in `C:\saba-pos`.
+- Settings: turn off **Stop the task if it runs longer than**, and turn on
+  restarting if it fails.
+
+Run Saba by hand first, because the task does not show the first Admin PIN.
+
+**Linux.** Edit the paths and user in [saba.service](saba.service), copy it to
+`/etc/systemd/system/`, then run `sudo systemctl enable --now saba`.
+
+### Options
+
+Set these as environment variables:
+
+| Name | Meaning | Normally |
+|---|---|---|
+| `PORT` | Port number | `8080` |
+| `SABA_HOST` | Network address to listen on | all of them |
+| `SABA_DATA` | Folder for records and backups | `data` |
+| `SABA_HOSTS` | Extra domain names to accept, separated by commas | none |
+
+### Lost Admin PIN
+
+On the till computer, in the Saba folder, run:
+
+```
+npm run recover
+```
+
+This works while Saba is running. If you set `SABA_DATA`, set it here too. It
+cannot be done from another device.
+
+## Printers
+
+Add them under Configuration, Printers.
+
+| Printer | Address |
+|---|---|
+| Network printer (recommended) | `tcp://192.168.1.50:9100` |
+| Windows printer shared from this computer | `\\localhost\PrinterName` |
+| Linux USB printer | `/dev/usb/lp0` |
+
+Use a thermal printer that supports ESC/POS, and give a network printer a fixed
+address. A kitchen printer can be limited to certain menus. Anything without a
+printer opens the print window instead. If a printer stops working, orders carry
+on and a warning appears on screen. That slip is not printed automatically
+later, so use **Reprint** for bills. For a KOT, read it from Live View.
+
+## Sharing between tills (optional)
+
+Screens on one server do not need this. It is for separate tills.
+
+1. Create a project at [supabase.com](https://supabase.com).
+2. In Saba, click the sharing label in the top bar and choose **Database setup**.
+   Paste all of the SQL into Supabase's SQL editor and run it.
+3. In Supabase, copy the **Project URL** and the **anon public** key. Do not use
+   the service_role or secret key.
+4. In Saba, choose **Connect** and enter both. The first till's records are
+   copied to the new database.
+5. On each other till, use **Pair a device** and scan or paste the code. Saba
+   asks before replacing that till's menu, tables, settings and customers, and
+   saves a backup first. Its own bills and staff stay.
+
+Good to know:
+
+- **Bills** can only be changed on the till that made them. Other tills can view
+  them, and they count in reports. **Tables, kitchen tickets and Day End are not
+  shared**, so use the server version if several screens serve the same tables.
+- **Staff names** are shared, but not PINs or roles. Staff from another till
+  start switched off, and that till's Admin gives them a role and PIN.
+- **Bill numbers** come from the shared database. When it cannot be reached, the
+  number ends with that till's own code, such as `42-K7P`, so none can repeat.
+  Browser tills that are not sharing always add it. Numbers can have gaps. Ask
+  your accountant whether this numbering suits your invoices.
+- **Customer balances** (dues, wallet and points) reach other tills at the next
+  sync. While a till is offline, its balances can be out of date. Two offline
+  tills could spend the same wallet money.
+- Free Supabase projects can pause when unused. Check its current limits.
+
+## GitHub Pages (browser version)
+
+1. On GitHub, open **Settings, Pages** and set **Source** to **GitHub Actions**.
+   A workflow is not allowed to turn Pages on, so you have to do this once.
+2. Push to `main`. When the tests pass, the `app` folder is published. If the
+   first run happened before step 1, open **Actions** and run it again.
+
+Pages needs a public repository, unless your GitHub plan includes it for private
+ones. To use another static host, copy the `app` folder to it and use https.
+Keep only one workflow that publishes to Pages.
+
+## Updating
+
+1. Save a backup file and copy it somewhere safe.
+2. Stop Saba, then replace every folder **except `data`**.
+3. Start Saba, then reload it on every screen.

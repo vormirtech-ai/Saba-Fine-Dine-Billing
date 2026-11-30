@@ -1,0 +1,93 @@
+# Tests every push. Publishes app/ to GitHub Pages from main, only if they pass.
+# Keep this the only workflow that publishes to Pages: two would race each other.
+# First choose Settings > Pages > Source > GitHub Actions. A workflow cannot.
+name: Test and publish
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: npm test
+
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - run: pip install playwright
+      - run: playwright install --with-deps chromium
+      - run: python tests/browser/run.py
+
+  sql:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: test-only
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      PGHOST: localhost
+      PGUSER: postgres
+      PGPASSWORD: test-only
+    steps:
+      - uses: actions/checkout@v4
+      - name: Create the roles Supabase already has
+        run: psql -v ON_ERROR_STOP=1 -c 'create role anon' -c 'create role authenticated'
+      - name: Run the setup on an empty database
+        run: psql -v ON_ERROR_STOP=1 -f app/saba-setup.sql
+      - name: Check what it does
+        run: psql -v ON_ERROR_STOP=1 -f tests/sql/first-run.sql
+      - name: Run the setup again with records in place
+        run: psql -v ON_ERROR_STOP=1 -f app/saba-setup.sql
+      - name: Check that nothing was lost
+        run: psql -v ON_ERROR_STOP=1 -f tests/sql/second-run.sql
+
+  publish:
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    needs: [test, browser, sql]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      pages: write
+      id-token: write
+      contents: read
+    concurrency:
+      group: pages
+      cancel-in-progress: false
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: app
+      - id: deploy
+        uses: actions/deploy-pages@v4

@@ -1,0 +1,16 @@
+[Unit]
+Description=Saba Restaurant Suite
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+# Change the user and both paths to match this computer.
+User=saba
+WorkingDirectory=/opt/saba-pos
+ExecStart=/usr/bin/node server/main.js
+Restart=always
+RestartSec=3
+NoNewPrivileges=true
+
+[Install]
+WantedBy=multi-user.target
