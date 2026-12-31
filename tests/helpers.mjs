@@ -58,7 +58,7 @@ export async function wrap(till, store, clock) {
     ask: (name, args = {}) => till.query(name, args, { user }),
   });
   const people = { owner };
-  for (const role of ['manager', 'biller', 'waiter', 'kitchen', 'delivery']) {
+  for (const role of ['manager', 'biller', 'captain', 'waiter', 'kitchen', 'delivery']) {
     const { id } = await as(owner).do('saveUser', { user: { name: role, role } });
     people[role] = { id, name: role, role };
   }

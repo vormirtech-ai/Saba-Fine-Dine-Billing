@@ -683,13 +683,14 @@ export function orderView(root, { params }) {
 
   function drawTotals(shown, bill) {
     const billable = can('bill');
+    const settles = can('settle');
     const tick = (title, checked, onchange, disabled) => h('label', h('input', {
       type: 'checkbox', checked, disabled, onchange: (event) => onchange(event.target.checked),
     }), title);
     const type = order?.type || draft.type;
     const locked = order?.payments.length > 0;
     // Typing a customer's details needs the space, so payment folds away.
-    const folded = panel === 'customer' || order?.status === 'PAID' || !billable;
+    const folded = panel === 'customer' || order?.status === 'PAID' || !settles;
     return h('div.totals',
       h('button.caret', {
         type: 'button', 'aria-expanded': String(showSummary), 'aria-label': 'Bill summary',

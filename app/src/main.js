@@ -22,7 +22,7 @@ const root = document.getElementById('app');
 const VIEWS = {
   tables: [tablesView, 'floor'],
   order: [orderView, 'floor'],
-  part: [partView, 'bill'],
+  part: [partView, 'settle'],
   live: [liveView, 'kitchen|bill|delivery'],
   orders: [ordersView, 'orders'],
   bill: [orderDetailView, 'orders'],

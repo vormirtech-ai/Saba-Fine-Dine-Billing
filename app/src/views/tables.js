@@ -34,6 +34,7 @@ export function tablesView(root) {
     if (order.status === 'OPEN') return ['eye', 'Open order', () => go(`/order?id=${order.id}`)];
     if (!can('bill')) return ['eye', 'Open bill', () => go(`/order?id=${order.id}`)];
     if (order.status === 'PAID') return ['release', 'Release table', () => release(order)];
+    if (!can('settle')) return ['eye', 'Open bill', () => go(`/order?id=${order.id}`)];
     return ['save', 'Settle bill', () => settleDialog(order)];
   }
 

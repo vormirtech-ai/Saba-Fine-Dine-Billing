@@ -22,7 +22,7 @@ test('a second KOT sends only the new dishes and adds to the table', async () =>
   await biller.do('saveBill', { draft: { id: order.id }, print: true });
   let table = (await biller.ask('snapshot')).orders.find((o) => o.tableId === 't4');
   deepEqual([table.status, table.printCount], ['BILLED', 1]);
-  equal((await biller.do('settle', { orderId: order.id, method: 'CASH', customerPaid: 50000 })).change, 32500);
+  equal((await t.as('owner').do('settle', { orderId: order.id, method: 'CASH', customerPaid: 50000 })).change, 32500);
   table = (await biller.ask('snapshot')).orders.find((o) => o.tableId === 't4');
   equal(table, undefined);
 });
@@ -133,7 +133,7 @@ test('removing a sent dish needs a reason and a manager, and leaves the docket a
 test('removing a payment needs a manager and a reason, and puts a due back', async () => {
   const t = await makeTill();
   const draft = { ...dine('t6', dish('rasmalai')), payMode: 'DUE', customer: { phone: '9000000001', name: 'Asha' } };
-  const { orderId } = await t.as('biller').do('saveBill', { draft });
+  const { orderId } = await t.as('owner').do('saveBill', { draft });
   const { order } = await t.order(orderId);
   const args = { orderId, paymentId: order.payments[0].id };
   await rejects(t.as('biller').do('removePayment', { ...args, reason: 'Mistake' }), code('NEEDS_APPROVAL'));
@@ -148,7 +148,7 @@ test('a bill with money on it cannot be split, repriced or lose a dish', async (
   const t = await makeTill();
   const biller = t.as('biller');
   const { orderId } = await biller.do('saveBill', { draft: dine('t16', dish('rasmalai'), dish('veg-burger')) });
-  await biller.do('addPayment', { orderId, method: 'OTHER', other: 'Paytm', paise: 1000 });
+  await t.as('owner').do('addPayment', { orderId, method: 'OTHER', other: 'Paytm', paise: 1000 });
   const { order } = await t.order(orderId);
   const owner = t.as('owner');
   await rejects(owner.do('splitBill', { orderId, mode: 'PORTION', ways: 2 }), /cannot be split/);
@@ -162,24 +162,41 @@ test('an unknown payment name is refused, and so is paying too much', async () =
   const t = await makeTill();
   const biller = t.as('biller');
   const { orderId } = await biller.do('saveBill', { draft: dine('t16', dish('special-shahi-paneer', 1000, { variationId: 'half' }), dish('green-salad'), { open: { name: 'Extra', paise: 4500 } }) });
-  const pay = (args) => biller.do('addPayment', { orderId, ...args });
+  const pay = (args) => t.as('owner').do('addPayment', { orderId, ...args });
   await rejects(pay({ method: 'OTHER', other: 'My Pocket', paise: 100 }), /listed payment types/);
   await rejects(pay({ method: 'BITCOIN', paise: 100 }), /listed payment types/);
   await rejects(pay({ method: 'CARD', paise: 25501 }), /Only 255.00 is left/);
   await rejects(pay({ method: 'CARD', paise: -5 }), /Check the payment amount/);
   await pay({ method: 'OTHER', other: 'Paytm', paise: 15500 });
   equal((await t.order(orderId)).bill.balance, 10000);
-  await biller.do('settle', { orderId, method: 'CASH' });
+  await t.as('owner').do('settle', { orderId, method: 'CASH' });
   deepEqual((await t.order(orderId)).order.payments.map((p) => [p.method, p.paise]), [['OTHER', 15500], ['CASH', 10000]]);
   equal((await auditOf(t, 'PAYMENT')).length, 2);
+});
+
+test('only the Admin takes payment: captain, biller and manager can raise a bill but not settle it', async () => {
+  const t = await makeTill();
+  for (const role of ['captain', 'biller', 'manager']) {
+    const staff = t.as(role);
+    const { orderId } = await staff.do('saveBill', { draft: dine('t5', dish('veg-burger')) });
+    await rejects(staff.do('settle', { orderId, method: 'CASH' }), code('FORBIDDEN'));
+    await rejects(staff.do('addPayment', { orderId, method: 'CARD', paise: 1000 }), code('FORBIDDEN'));
+    await rejects(staff.do('saveBill', { draft: { type: 'PICKUP', lines: [dish('rasmalai')] }, paid: { method: 'CASH' } }), code('FORBIDDEN'));
+    await rejects(staff.do('saveBill', {
+      draft: { type: 'PICKUP', payMode: 'DUE', customer: { phone: '9000000007', name: 'Dev' }, lines: [dish('rasmalai')] },
+    }), code('FORBIDDEN'));
+    await t.as('owner').do('settle', { orderId, method: 'CASH' });
+    equal((await t.order(orderId)).order.status, 'SETTLED');
+  }
 });
 
 test('settling for less records the difference and who agreed to it', async () => {
   const t = await makeTill();
   const { orderId } = await t.as('biller').do('saveBill', { draft: dine('t5', dish('strawberry-mojito'), dish('veg-burger')) });
   const args = { orderId, method: 'CASH', settlement: 15000 };
-  await rejects(t.as('biller').do('settle', args), code('NEEDS_APPROVAL'));
-  await t.as('biller').do('settle', { ...args, reason: 'Regular guest', approverPin: MANAGER_PIN });
+  await rejects(t.as('biller').do('settle', args), code('FORBIDDEN'));
+  await rejects(t.as('owner').do('settle', args), (error) => error.needsReason === true);
+  await t.as('owner').do('settle', { ...args, reason: 'Regular guest' });
   const { order, bill } = await t.order(orderId);
   deepEqual([bill.total, bill.paid, bill.waived, bill.balance, order.status], [15500, 15000, 500, 0, 'SETTLED']);
   equal((await auditOf(t, 'WAIVER'))[0].paise, 500);
@@ -188,8 +205,8 @@ test('settling for less records the difference and who agreed to it', async () =
 test('a tip is kept apart from the sale', async () => {
   const t = await makeTill();
   const { orderId } = await t.as('biller').do('saveBill', { draft: dine('t5', dish('veg-burger')) });
-  await rejects(t.as('biller').do('settle', { orderId, method: 'CASH', customerPaid: 8500, tip: 1000 }), /5.00 to pay/);
-  const { change } = await t.as('biller').do('settle', { orderId, method: 'CASH', customerPaid: 10000, tip: 1000 });
+  await rejects(t.as('owner').do('settle', { orderId, method: 'CASH', customerPaid: 8500, tip: 1000 }), /5.00 to pay/);
+  const { change } = await t.as('owner').do('settle', { orderId, method: 'CASH', customerPaid: 10000, tip: 1000 });
   equal(change, 1000);
   const { bill } = await t.order(orderId);
   deepEqual([bill.total, bill.paid, bill.balance], [8000, 8000, 0]);
@@ -228,21 +245,21 @@ suite('customers');
 
 test('a due needs a phone, and is never added twice', async () => {
   const t = await makeTill();
-  const biller = t.as('biller');
+  const owner = t.as('owner');
   const due = (paise, customer) => ({
     type: 'PICKUP', payMode: 'DUE', customer, lines: [{ open: { name: 'Meal', paise } }],
   });
-  await rejects(biller.do('saveBill', { draft: due(114100) }), /Customer phone is mandatory/);
+  await rejects(owner.do('saveBill', { draft: due(114100) }), /Customer phone is mandatory/);
   const guest = { phone: '90000 00002', name: 'Ravi' };
-  await biller.do('saveBill', { draft: due(114100, guest) });
-  const request = { user: t.people.biller, opId: opId() };
+  await owner.do('saveBill', { draft: due(114100, guest) });
+  const request = { user: t.people.owner, opId: opId() };
   const again = { draft: due(16200, guest) };
   await t.till.execute('saveBill', structuredClone(again), request);
   await t.till.execute('saveBill', structuredClone(again), request);
-  const balance = async () => (await biller.ask('customer', { id: 'cus-9000000002' })).customer.due;
+  const balance = async () => (await owner.ask('customer', { id: 'cus-9000000002' })).customer.due;
   equal(await balance(), 130300);
-  await rejects(biller.do('collectDue', { customerId: 'cus-9000000002', paise: 130301, method: 'CASH' }), /only owes 1303.00/);
-  await biller.do('collectDue', { customerId: 'cus-9000000002', paise: 30300, method: 'CASH' });
+  await rejects(owner.do('collectDue', { customerId: 'cus-9000000002', paise: 130301, method: 'CASH' }), /only owes 1303.00/);
+  await owner.do('collectDue', { customerId: 'cus-9000000002', paise: 30300, method: 'CASH' });
   equal(await balance(), 100000);
 });
 
@@ -278,7 +295,7 @@ test('every part must be settled before the table is free, and is counted once',
   const onTable = async () => (await biller.ask('snapshot')).orders.filter((o) => o.tableId === 't14').length;
   for (const [i, id] of childIds.entries()) {
     equal(await onTable(), 10 - i);
-    await biller.do('settle', { orderId: id, method: 'CASH' });
+    await t.as('owner').do('settle', { orderId: id, method: 'CASH' });
   }
   equal(await onTable(), 0);
   const report = async (name) => (await t.as('owner').ask('report', { name })).total;
@@ -382,10 +399,10 @@ suite('closing the day');
 test('expected cash counts every way cash moves, and a closed day is locked', async () => {
   const t = await makeTill();
   const biller = t.as('biller');
-  const { orderId } = await biller.do('saveBill', {
+  const { orderId } = await t.as('owner').do('saveBill', {
     draft: { type: 'PICKUP', lines: [dish('veg-burger')] }, paid: { method: 'CASH', tip: 500 },
   });
-  await biller.do('saveBill', { draft: { type: 'PICKUP', lines: [dish('rasmalai')] }, paid: { method: 'CARD' } });
+  await t.as('owner').do('saveBill', { draft: { type: 'PICKUP', lines: [dish('rasmalai')] }, paid: { method: 'CARD' } });
   await biller.do('addCash', { type: 'TOPUP', paise: 10000, reason: 'Change' });
   await biller.do('addCash', { type: 'EXPENSE', category: 'Gas', paise: 3000, reason: 'Cylinder' });
   await biller.do('addCash', { type: 'WITHDRAWAL', paise: 2000, reason: 'Bank' });

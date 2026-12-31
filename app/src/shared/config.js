@@ -45,9 +45,12 @@ const FLOOR = ['floor', 'hours'];
 const TILL = [...FLOOR, 'kitchen', 'bill', 'orders', 'customers', 'book', 'cash'];
 const APPROVE = ['void', 'discount', 'comp', 'waive', 'refund', 'cancel'];
 
-/** Screens and abilities. A manager runs the room but never sees the takings. */
+/**
+ * Screens and abilities. A manager runs the room but never sees the takings.
+ * Only the Admin settles bills: everyone else can raise a bill but not take the money for it.
+ */
 export const ROLES = {
-  owner: { label: 'Admin', can: [...TILL, ...APPROVE, 'menu', 'stock', 'takings', 'setup'] },
+  owner: { label: 'Admin', can: [...TILL, ...APPROVE, 'settle', 'menu', 'stock', 'takings', 'setup'] },
   manager: { label: 'Manager', can: [...TILL, ...APPROVE, 'menu', 'stock'] },
   biller: { label: 'Biller', can: TILL },
   captain: { label: 'Captain', can: [...FLOOR, 'kitchen', 'bill', 'orders', 'customers', 'book'] },
@@ -74,8 +77,8 @@ export const COMMAND_PERMISSIONS = {
   moveItems: 'floor',
   saveBill: 'bill',
   splitBill: 'bill',
-  settle: 'bill',
-  addPayment: 'bill',
+  settle: 'settle',
+  addPayment: 'settle',
   removePayment: 'bill',
   releaseTable: 'bill',
   cancelOrder: 'orders',

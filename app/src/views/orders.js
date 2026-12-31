@@ -57,7 +57,7 @@ export function ordersView(root, { params }) {
     } else {
       list.push(link('View', () => go(`/bill/${row.id}`)));
       if (row.status === 'OPEN' && row.mine) list.push(link('Open', () => go(`/order?id=${row.id}`)));
-      if (row.status === 'BILLED' && row.mine && can('bill')) list.push(link('Settle', () => settleRow(row)));
+      if (row.status === 'BILLED' && row.mine && can('settle')) list.push(link('Settle', () => settleRow(row)));
       if (row.no !== '-' && row.mine) {
         list.push(link('Reprint', () => act('markPrinted', { orderId: row.id }).then(load)));
       }

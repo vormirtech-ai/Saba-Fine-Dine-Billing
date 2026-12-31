@@ -30,6 +30,8 @@ table or some of its dishes. The printed KOT keeps its original table number.
   shows text you can copy or send yourself on WhatsApp.
 - Click the **small arrow** above Total for discounts, charges, tax, change and tips.
 - **Settle & Save** takes the payment. Leave the amount empty to take the full bill.
+  Only the Admin sees the payment controls: other staff save and print the bill,
+  and the Admin settles it.
 - **It's Paid** takes the payment as the bill is saved. Without it, **pickup and
   delivery bills stay unpaid** until you choose Settle under Orders.
 - **Due** adds the bill to a customer's account as soon as it is saved, and needs
@@ -78,10 +80,10 @@ you counted, so record any cash you take out or add overnight.
 
 | Role | Can use |
 |---|---|
-| Admin | Everything |
-| Manager | Tables, kitchen, bills, customers, reservations, cash entries, menu, stock and approvals. **Not reports or Day End.** |
-| Biller | Tables, kitchen, bills, customers, reservations and cash entries |
-| Captain | Tables, kitchen, bills, customers and reservations |
+| Admin | Everything. **Only the Admin settles bills and takes payment.** |
+| Manager | Tables, kitchen, raising bills, customers, reservations, cash entries, menu, stock and approvals. **Not settling bills, reports or Day End.** |
+| Biller | Tables, kitchen, raising bills, customers, reservations and cash entries. Not settling bills. |
+| Captain | Tables, kitchen, raising bills, customers and reservations. Not settling bills. |
 | Waiter | Tables and orders |
 | Kitchen | Kitchen tickets |
 | Delivery | Delivery orders, with the customer's address and what is left to pay |

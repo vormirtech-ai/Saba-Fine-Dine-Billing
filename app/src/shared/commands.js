@@ -132,6 +132,7 @@ const orderCommands = {
     let change = 0;
     const onAccount = order.payMode === 'DUE' && !order.payments.length;
     if (paid || onAccount) {
+      if (!can(ctx.user, 'settle')) refuse('Only the Admin can settle bills. Save the bill without payment.', { code: 'FORBIDDEN', status: 403 });
       const how = onAccount ? { method: 'DUE' } : paid;
       ({ change } = collect(u, ctx, order, { ...how, reason }));
       // The party may still be sitting there, so a paid table waits to be released.
