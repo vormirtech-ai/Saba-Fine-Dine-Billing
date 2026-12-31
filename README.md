@@ -40,7 +40,9 @@ For the browser version, run `npm run browser` and open http://localhost:8090.
 Do not open `index.html` by double-clicking it: browsers block apps started that
 way. **A lost Admin PIN cannot be recovered in the browser version.**
 
-Saba starts with a sample menu and tables. Change them in Configuration.
+Saba starts with the Saba Fine Dine menu and sample tables. Change them in
+Configuration. To train staff, tick **practice menu** when setting up a till
+(or start the server with `SABA_MENU=practice`); it is also the menu the tests use.
 
 ## Guides
 
@@ -84,7 +86,7 @@ Saba starts with a sample menu and tables. Change them in Configuration.
 ## Tests
 
 ```
-npm test               83 tests: rules, server, printing, sharing, both versions compared
+npm test               85 tests: rules, server, printing, sharing, both versions compared
 npm run sabotage       breaks 23 rules one at a time and checks the tests notice
 npm run test:browser   27 tests in real Chromium (needs Python and Playwright)
 ```

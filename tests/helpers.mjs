@@ -41,10 +41,10 @@ export const opId = () => uid('op-test');
 export const OWNER_PIN = '4826';
 export const MANAGER_PIN = '7391';
 
-export async function makeTill({ host = 'browser', clock = { at: Date.UTC(2026, 0, 15, 8) } } = {}) {
+export async function makeTill({ host = 'browser', clock = { at: Date.UTC(2026, 0, 15, 8) }, menu = 'practice' } = {}) {
   const store = memoryStore();
   const till = await createTill({ store, crypto, uid, host, now: () => clock.at });
-  await till.install({ pin: OWNER_PIN });
+  await till.install({ pin: OWNER_PIN, menu });
   return wrap(till, store, clock);
 }
 

@@ -359,7 +359,9 @@ export function orderView(root, { params }) {
     const { menu } = app.snap;
     const wanted = search.value.trim().toLowerCase();
     const inGroup = menu.items.filter((item) => item.groupId === group);
-    const matches = wanted ? inGroup.filter((item) => item.name.toLowerCase().includes(wanted)) : inGroup;
+    // A search looks through every menu, as a short code does: a waiter on
+    // Drinks who types "butter chicken" means the one on Chicken Main Course.
+    const matches = wanted ? menu.items.filter((item) => item.name.toLowerCase().includes(wanted)) : inGroup;
     const categories = menu.categories.filter((c) => c.groupId === group
       && (!wanted || matches.some((item) => item.categoryId === c.id)));
     const byName = (a, b) => a.name.localeCompare(b.name);

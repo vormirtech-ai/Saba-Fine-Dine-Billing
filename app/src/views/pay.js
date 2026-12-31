@@ -88,6 +88,7 @@ export async function ebillDialog(orderId) {
   const found = await ask('order', { id: orderId });
   if (!found) return;
   const text = billRows(found.order, app.snap.settings)
+    .filter((row) => !row.logo)
     .map((row) => (row.rule ? '----------------' : (row.right === undefined ? row.text : `${row.left}  ${row.right}`)))
     .join('\n');
   const phone = found.order.customer?.phone || '';

@@ -19,7 +19,7 @@ const owner = { id: 'usr-owner', name: 'Admin', role: 'owner' };
 
 async function browserTill() {
   const till = await createTill({ store: memoryStore(), crypto, uid, host: 'browser' });
-  await till.install({ pin: PIN });
+  await till.install({ pin: PIN, menu: 'practice' });
   return {
     pin: PIN,
     command: (name, args) => till.execute(name, args, { user: owner, opId: opId() }),
@@ -30,7 +30,7 @@ async function browserTill() {
 
 async function serverTill() {
   const dataDir = mkdtempSync(join(tmpdir(), 'saba-parity-'));
-  const server = await start({ port: nextPort(), host: '127.0.0.1', dataDir, log() {} });
+  const server = await start({ port: nextPort(), host: '127.0.0.1', dataDir, menu: 'practice', log() {} });
   const base = `http://127.0.0.1:${server.port}/api/`;
   let cookie = '';
   async function post(path, body) {

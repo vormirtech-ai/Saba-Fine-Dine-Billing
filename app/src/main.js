@@ -52,13 +52,15 @@ function showInstall() {
   while (weakPin(pin)) pin = randomPin();
   // Nothing is saved until the PIN has been written down, so closing this page
   // early can never lock anybody out.
+  const practice = h('input', { type: 'checkbox' });
   door(
     h('h1', 'Set up this till'),
     h('p', 'This is the Admin PIN. Write it down now: it is shown only once and cannot be looked up later.'),
     h('p.pin-shown', pin),
     h('p.muted', 'Bills made here are stored in this browser. Clearing its site data deletes them, so save backups or turn on sharing in Configuration.'),
+    h('label.row', practice, 'Start with the practice menu instead, for training staff'),
     button('I have written it down', async () => {
-      if (await attempt(() => app.client.install(pin))) showLogin();
+      if (await attempt(() => app.client.install(pin, practice.checked ? 'practice' : undefined))) showLogin();
     }),
   );
 }

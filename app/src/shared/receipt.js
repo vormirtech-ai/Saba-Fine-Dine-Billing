@@ -3,7 +3,7 @@
  * the browser both print these, so they cannot say different things.
  *
  * A row is { text } or { left, right }, with optional `bold`, `big`, `center`,
- * `rule` (a line across the paper).
+ * `rule` (a line across the paper), or { logo: true } for the restaurant's logo.
  */
 import { ORDER_TYPES } from './config.js';
 import { stamp, clockTime } from './day.js';
@@ -36,6 +36,7 @@ export function billRows(order, settings, { language = settings.billLanguage } =
     if (paise || always) add({ left: label, right: rupees(paise) });
   };
 
+  add({ logo: true });
   add({ text: restaurant.name, center: true, big: true });
   for (const line of [restaurant.address, restaurant.phone]) if (line) add({ text: line, center: true });
   if (restaurant.gstin) add({ text: `GSTIN: ${restaurant.gstin}`, center: true });

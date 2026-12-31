@@ -230,7 +230,7 @@ async function createBrowserClient() {
   return {
     mode: 'browser',
     installed: async () => till.installed(),
-    install: (pin) => till.install({ pin }),
+    install: (pin, menu) => till.install({ pin, menu }),
     staff: () => till.staff(),
     me: () => current().catch((error) => {
       if (error.code === 'SIGN_IN') return null;

@@ -7,6 +7,7 @@
 import { connect } from 'node:net';
 import { open } from 'node:fs/promises';
 import { billRows, kotRows } from '../app/src/shared/receipt.js';
+import { LOGO } from './logo.js';
 
 const ESC = '\x1b';
 const GS = '\x1d';
@@ -57,9 +58,16 @@ export function layout(row, width) {
   ];
 }
 
+/** GS v 0: a black-and-white picture, centred. */
+function picture({ width, height, bits }) {
+  const across = width / 8;
+  return `${ESC}a\x01${GS}v0\x00${String.fromCharCode(across % 256, across >> 8, height % 256, height >> 8)}${bits.toString('latin1')}\n`;
+}
+
 export function encode(rows, width) {
   let out = `${ESC}@`;
   for (const row of rows) {
+    if (row.logo) { out += picture(LOGO); continue; }
     out += `${ESC}a${row.center ? '\x01' : '\x00'}`;
     out += `${ESC}E${row.bold || row.big ? '\x01' : '\x00'}`;
     out += `${GS}!${row.big ? '\x11' : '\x00'}`;

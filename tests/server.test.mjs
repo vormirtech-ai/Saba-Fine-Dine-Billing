@@ -19,7 +19,7 @@ const root = fileURLToPath(new URL('..', import.meta.url));
 async function withServer(run, options = {}) {
   const dataDir = mkdtempSync(join(tmpdir(), 'saba-test-'));
   const logs = [];
-  const server = await start({ port: nextPort(), host: '127.0.0.1', dataDir, log: (m) => logs.push(m), ...options });
+  const server = await start({ port: nextPort(), host: '127.0.0.1', dataDir, menu: 'practice', log: (m) => logs.push(m), ...options });
   try {
     await run({ server, dataDir, logs, base: `http://127.0.0.1:${server.port}` });
   } finally {
@@ -138,7 +138,7 @@ function match(text, part) { ok(text.includes(part), `${part} not found in ${tex
 
 test('bills, sessions and the Admin PIN survive a restart', async () => {
   const dataDir = mkdtempSync(join(tmpdir(), 'saba-restart-'));
-  const options = { host: '127.0.0.1', dataDir, log() {} };
+  const options = { host: '127.0.0.1', dataDir, menu: 'practice', log() {} };
   try {
     const first = await start({ ...options, port: nextPort() });
     const owner = client(`http://127.0.0.1:${first.port}`);
@@ -268,6 +268,14 @@ test('no printed line is wider than the paper, and nothing is lost', () => {
   deepEqual(wrap('one two three', 7), ['one two', 'three']);
 });
 
+test('a bill starts with the logo as a picture', () => {
+  const header = '\x1dv0\x00\x20\x00\x00\x01'; // 32 bytes across, 256 rows
+  const bytes = encode([{ logo: true }, { text: 'Saba Fine Dine' }], 48).toString('latin1');
+  equal(bytes.split(header).length - 1, 1);
+  equal(bytes.indexOf(header) < bytes.indexOf('Saba Fine Dine'), true);
+  equal(bytes.length > 8192, true);
+});
+
 test('names cannot smuggle printer commands, and targets cannot be ordinary files', () => {
   equal(fold('Café ₹5\x1b@ चाय'), 'Cafe Rs.5 @ ?');
   const bytes = encode([{ text: 'Tea\x1dV\x00' }], 32).toString('latin1');
@@ -302,6 +310,7 @@ test('a KOT prints once, and a dead printer never holds up an order', async () =
       await server.printers.idle();
       equal(received.split('KOT 1\n').length - 1, 1);
       match(received, '[Note] Spicy');
+      equal(received.includes('\x1dv0'), false, 'the kitchen gets no logo');
       equal(logs.filter((line) => line.includes('Broken')).length, 1);
       equal((await owner.call('GET', '/api/status')).result.problems.length, 1);
     });

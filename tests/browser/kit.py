@@ -68,6 +68,7 @@ class Till:
     def install(self):
         self.page.goto(self.url)
         self.pin = self.page.locator('.pin-shown').inner_text().strip()
+        self.page.get_by_label('Start with the practice menu instead, for training staff').check()
         self.page.get_by_role('button', name='I have written it down').click()
         self.sign_in(self.pin)
 

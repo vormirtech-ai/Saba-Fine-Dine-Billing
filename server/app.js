@@ -96,6 +96,7 @@ export async function start({
   host = process.env.SABA_HOST || '0.0.0.0',
   dataDir = process.env.SABA_DATA || fileURLToPath(new URL('../data/', import.meta.url)),
   hosts = (process.env.SABA_HOSTS || '').toLowerCase().split(',').map((h) => h.trim()).filter(Boolean),
+  menu = process.env.SABA_MENU || 'restaurant',
   log = console.log,
   fetch,
 } = {}) {
@@ -114,7 +115,7 @@ export async function start({
     }
     for (;;) {
       firstPin = randomPin();
-      try { await till.install({ pin: firstPin }); break; } catch (error) {
+      try { await till.install({ pin: firstPin, menu }); break; } catch (error) {
         if (!/guess/.test(error.message)) throw error;
       }
     }

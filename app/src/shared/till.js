@@ -86,7 +86,7 @@ export async function createTill({ store, crypto, uid, now = Date.now, host }) {
 
   const installed = () => records.all('device').length > 0;
 
-  async function install({ pin, sample = true }) {
+  async function install({ pin, sample = true, menu = 'restaurant' }) {
     const weak = weakPin(pin);
     if (weak) refuse(weak);
     const secret = await crypto.hash(pin);
@@ -97,7 +97,7 @@ export async function createTill({ store, crypto, uid, now = Date.now, host }) {
         refuse('This device already holds a restaurant’s records.');
       }
       const unit = new Unit(records);
-      if (sample) for (const { kind, doc } of sampleRecords()) unit.put(kind, doc);
+      if (sample) for (const { kind, doc } of sampleRecords({ menu })) unit.put(kind, doc);
       const deviceId = uid('dev');
       unit.put('device', { id: 'identity', deviceId, tag: crypto.tag(), installedAt: now() });
       unit.put('users', { id: 'usr-owner', name: 'Admin', role: 'owner', active: true });

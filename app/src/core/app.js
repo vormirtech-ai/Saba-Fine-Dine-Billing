@@ -115,15 +115,18 @@ export function refresh() {
 /* -------------------------------------------------------------- printing --- */
 
 const slip = (rows) => h('div.slip', rows.map((row) => {
+  if (row.logo) return h('img.logo', { src: 'assets/saba-logo.png', alt: '' });
   const style = [row.bold && 'bold', row.big && 'big', row.center && 'center'].filter(Boolean).join(' ');
   if (row.rule) return h('hr');
   if (row.right === undefined) return h('div', { class: style }, row.text);
   return h('div.pair', { class: style }, h('span', row.left), h('span', row.right));
 }));
 
-export function printNode(node) {
+export async function printNode(node) {
   const place = document.getElementById('print');
   fill(place, node);
+  // The logo must be loaded first, or the bill prints with a gap at the top.
+  await Promise.all([...place.querySelectorAll('img')].map((img) => img.decode().catch(() => {})));
   window.print();
 }
 
@@ -139,7 +142,7 @@ export async function printJobs(jobs) {
       ? kotRows(found.order, kot, app.snap.settings)
       : billRows(found.order, app.snap.settings)));
   }
-  if (slips.length) printNode(h('div', slips));
+  if (slips.length) await printNode(h('div', slips));
 }
 
 export function download(name, content, type) {

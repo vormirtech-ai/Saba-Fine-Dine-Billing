@@ -739,7 +739,7 @@ def screens_on_one_server_stay_together_and_survive_a_wifi_fault():
     data = tempfile.mkdtemp(prefix='saba-e2e-')
     port = free_port()
     try:
-        with Process('server/main.js', ready='listening on port', env={'PORT': str(port), 'SABA_DATA': data}) as server:
+        with Process('server/main.js', ready='listening on port', env={'PORT': str(port), 'SABA_DATA': data, 'SABA_MENU': 'practice'}) as server:
             pin = server.read_until(r'Admin PIN is (\d+)').group(1)
             url = f'http://localhost:{port}/'
             with till(url, install=False) as a, till(url, install=False) as b:

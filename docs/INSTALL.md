@@ -78,6 +78,12 @@ printer opens the print window instead. If a printer stops working, orders carry
 on and a warning appears on screen. That slip is not printed automatically
 later, so use **Reprint** for bills. For a KOT, read it from Live View.
 
+Customer bills start with the Saba Fine Dine logo; KOTs do not. A thermal
+printer prints it as a 32 mm black-and-white picture, which works on 58 mm and
+80 mm paper. If the logo changes, replace `app/assets/saba-logo.png` and run
+`python tools/print-logo.py app/assets/saba-logo.png server/logo.js logo-preview.png`
+(it needs `pip install pillow`).
+
 ## Sharing between tills (optional)
 
 Screens on one server do not need this. It is for separate tills.

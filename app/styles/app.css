@@ -410,5 +410,6 @@ pre { background: var(--sand); border: 1px solid var(--line); padding: 12px; ove
   .slip .bold, .slip .big { font-weight: 700; }
   .slip .big { font-size: 16px; }
   .slip .center { text-align: center; }
+  .slip .logo { display: block; width: 36mm; height: 36mm; margin: 0 auto 2mm; }
   .slip div { overflow-wrap: anywhere; white-space: pre-wrap; }
 }
