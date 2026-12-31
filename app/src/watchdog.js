@@ -9,7 +9,7 @@
   }
   if (location.protocol === 'file:') {
     document.addEventListener('DOMContentLoaded', function () {
-      say('Saba cannot run by opening this file. Use start.bat instead, then open the address it shows.');
+      say('Saba cannot run by opening this file. Start it with the Saba shortcut on the Desktop (run "npm run windows" once to make it), then open the address it shows.');
     });
     return;
   }

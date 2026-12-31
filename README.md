@@ -27,7 +27,18 @@ can see your records by visiting the page.
 
 You need [Node.js](https://nodejs.org) 22.13 or newer. There is no `npm install`.
 
-On Windows, double-click `start.bat`. On a Mac, run `start.command`. Or:
+On Windows, open the Saba folder, click the address bar, type `cmd` and press
+Enter. In that window, run this once:
+
+```
+npm run windows
+```
+
+It puts a **Saba** shortcut on the Desktop: double-click it from then on. Windows'
+Smart App Control blocks `start.bat` when it came from the internet, and the
+shortcut starts the signed Node.js program instead, so nothing is blocked.
+
+On a Mac, run `start.command`. Anywhere, you can also run:
 
 ```
 npm start
@@ -86,7 +97,7 @@ Configuration. To train staff, tick **practice menu** when setting up a till
 ## Tests
 
 ```
-npm test               85 tests: rules, server, printing, sharing, both versions compared
+npm test               87 tests: rules, server, printing, sharing, both versions compared
 npm run sabotage       breaks 23 rules one at a time and checks the tests notice
 npm run test:browser   27 tests in real Chromium (needs Python and Playwright)
 ```

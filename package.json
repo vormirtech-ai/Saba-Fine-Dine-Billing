@@ -11,6 +11,7 @@
     "browser": "node tools/serve.mjs",
     "test": "node tests/all.mjs",
     "test:browser": "python tests/browser/run.py",
-    "sabotage": "node tools/sabotage.mjs"
+    "sabotage": "node tools/sabotage.mjs",
+    "windows": "node tools/windows.mjs"
   }
 }

@@ -4,9 +4,19 @@
 
 1. Install [Node.js](https://nodejs.org) 22.13 or newer.
 2. Copy this folder onto the computer, for example to `C:\saba-pos`.
-3. Double-click `start.bat` (Windows), or run `npm start`.
+3. **Windows:** open the folder, click the address bar, type `cmd` and press
+   Enter. Run `npm run windows` once. Then double-click **Saba** on the Desktop.
+   **Other systems:** run `npm start`.
 4. **Write down the Admin PIN.** It is shown only once.
 5. Open http://localhost:8080 and sign in.
+
+### "Smart App Control blocked a file"
+
+Windows 11 blocks scripts such as `start.bat` that came from the internet,
+including from a ZIP. Do not turn Smart App Control off. Use the shortcut that
+`npm run windows` makes: it starts Node.js, which is signed, and it also takes
+the internet mark off Saba's files, as ticking **Unblock** in a file's
+Properties would. Run it again after copying in a new version of Saba.
 
 Records are kept in `data/saba.db`, and backups in `data/backups`. Never copy
 `saba.db` by itself while Saba is running, because recent changes may still be
@@ -26,7 +36,10 @@ refuses names it does not know, which stops other websites from reaching the til
 
 ### Start again after a power cut
 
-**Windows.** Open Task Scheduler and choose Create Task:
+**Windows, simplest:** run `npm run windows -- --startup`. Saba then starts
+whenever Windows signs in, so set the computer to sign in by itself.
+
+**Windows, before anyone signs in:** open Task Scheduler and choose Create Task:
 
 - General: **Run whether user is logged on or not**.
 - Triggers: **At startup**.
