@@ -9,10 +9,10 @@ import { costOrder, liveLines } from './pricing.js';
 import { buildDashboard, buildReport, dayTotals, isSale } from './reports.js';
 import { refuse } from './unit.js';
 import {
-  ACTIVE, customerBalance, lastClose, ruleIsLive, settingsOf, tariffOf, text, today,
+  ACTIVE, customerBalance, lastClose, ours, ruleIsLive, settingsOf, tariffOf, text, today,
 } from './orders.js';
 
-const mine = (ctx) => (order) => !order.origin || order.origin === ctx.device;
+const mine = (ctx) => (order) => ours(ctx, order);
 const live = (u, kind) => u.all(kind).filter((doc) => !doc.archived)
   .sort((a, b) => (a.sort || 0) - (b.sort || 0) || String(a.name).localeCompare(String(b.name)));
 

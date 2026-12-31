@@ -253,6 +253,8 @@ input[type=checkbox], input[type=radio] { width: 18px; height: 18px; margin: 0; 
 .dialog form { display: grid; gap: 12px; }
 .field { display: grid; gap: 5px; border: 0; padding: 0; min-width: 0; }
 .field > label, .field > legend { font-weight: 600; font-size: 13px; padding: 0; }
+.field > span { font-weight: 600; font-size: 13px; }
+.door .field input { width: 100%; }
 .field.check { display: flex; align-items: center; gap: 8px; }
 .field small { color: var(--muted); }
 .star, .problem { color: var(--danger); }

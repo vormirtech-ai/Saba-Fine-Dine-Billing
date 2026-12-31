@@ -78,6 +78,10 @@ you counted, so record any cash you take out or add overnight.
 
 ## Who can do what
 
+With staff logins (see [INSTALL.md](INSTALL.md#one-link-for-every-phone-staff-logins)),
+everybody signs in with a login ID and password instead of a PIN, and the Admin
+sets each person's role in Configuration, Billing User Profile.
+
 | Role | Can use |
 |---|---|
 | Admin | Everything. **Only the Admin settles bills and takes payment.** |

@@ -148,7 +148,7 @@ export function field(spec, value) {
       ? h('textarea', { id, rows: type === 'lines' ? 5 : 3, placeholder })
       : h('input', {
         id, placeholder, autocomplete: 'off',
-        type: { date: 'date', datetime: 'datetime-local', pin: 'password' }[type] || 'text',
+        type: { date: 'date', datetime: 'datetime-local', pin: 'password', password: 'password' }[type] || 'text',
         inputmode: type === 'pin' ? 'numeric' : (NUMERIC.includes(type) ? 'decimal' : null),
       });
     input.value = reader.show(value);

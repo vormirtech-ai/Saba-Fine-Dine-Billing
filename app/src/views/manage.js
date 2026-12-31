@@ -3,7 +3,7 @@ import { APP, ORDER_TYPES, ROLES } from '../shared/config.js';
 import { stamp } from '../shared/day.js';
 import { parsePercent, parseQty, parseRupees, qtyText, rupees } from '../shared/money.js';
 import { parseCsv, toCsv } from '../core/csv.js';
-import { act, app, ask, can, download, go } from '../core/app.js';
+import { act, app, ask, attempt, can, download, go } from '../core/app.js';
 import {
   h, fill, icon, alertBox, button, confirmBox, dataTable, emptyState, formDialog, page, tabs, toast,
 } from '../core/ui.js';
@@ -713,7 +713,52 @@ const offers = (body) => screen(body, 'admin', (data, load) => {
   ], data.offers, { empty: 'There are no offers yet.' }));
 });
 
-const users = (body) => screen(body, 'admin', (data, load) => {
+/** With shared logins: each person's login ID and password live in Supabase. */
+async function logins(body) {
+  const roles = Object.entries(ROLES).map(([id, r]) => ({ id, name: r.label }));
+  const load = async () => {
+    const rows = await attempt(() => app.client.accounts.logins());
+    if (!body.isConnected || !rows) return;
+    const form = (row) => formDialog(row ? `Edit ${row.name}` : 'Add Staff', [
+      { key: 'name', label: 'Name', required: true },
+      !row && { key: 'login', label: 'Login ID, such as ravi', required: true, hint: 'Letters and numbers. They type it to sign in.' },
+      !row && { key: 'password', label: 'Password', type: 'password', required: true, hint: 'At least 6 characters. Tell them, and they can sign in on any phone.' },
+      { key: 'role', label: 'Role', type: 'select', required: true, options: roles },
+      row && { key: 'active', label: 'Can sign in', type: 'check' },
+    ].filter(Boolean), row || { role: 'captain' }, {
+      size: 'small',
+      save: async (values) => {
+        const done = await attempt(() => (row ? app.client.accounts.updateLogin(row, values) : app.client.accounts.addLogin(values)));
+        if (done !== undefined && done !== false) { toast('Saved'); load(); return true; }
+        return false;
+      },
+    });
+    const password = (row) => formDialog(`New password for ${row.name}`, [
+      { key: 'password', label: 'New password', type: 'password', required: true, hint: 'At least 6 characters.' },
+    ], {}, {
+      size: 'small',
+      save: async ({ password: next }) => {
+        const done = await attempt(() => app.client.accounts.setPassword(row, next));
+        if (done !== undefined && done !== false) { toast(`${row.name} can now sign in with the new password`); return true; }
+        return false;
+      },
+    });
+    fill(body,
+      h('p', 'Everybody signs in with their own login ID and password, on any phone, at this same link. Only the Admin can add staff or change roles.'),
+      h('div', button('+ Add Staff', () => form())),
+      dataTable([
+        { label: 'Name', get: (r) => r.name },
+        { label: 'Login ID', get: (r) => r.login },
+        { label: 'Role', get: (r) => ROLES[r.role]?.label || r.role },
+        { label: 'Can sign in', get: (r) => yesNo(r.active) },
+        { label: 'Action', get: (r) => h('div.row', link('Edit', () => form(r)), link('New password', () => password(r))) },
+      ], rows, { empty: 'No logins yet.' }));
+  };
+  fill(body, h('p.muted', 'Loading the logins…'));
+  load();
+}
+
+const users = (body) => (app.client.accounts ? logins(body) : screen(body, 'admin', (data, load) => {
   const form = (user = {}) => formDialog('Staff', [
     { key: 'name', label: 'Name', required: true },
     { key: 'role', label: 'Role', type: 'select', required: true, options: Object.entries(ROLES).map(([id, r]) => ({ id, name: r.label })) },
@@ -748,7 +793,7 @@ const users = (body) => screen(body, 'admin', (data, load) => {
       'Cancelling a bill: always a manager or Admin PIN and a reason. Once the day is closed, the Admin must reopen it first.',
       'All of these are kept in the audit trail, which only the Admin can see. Cancelled bills are kept, not deleted.',
     ].map((line) => h('li', line))));
-});
+}));
 
 /* ----------------------------------------------------------------- others --- */
 

@@ -65,7 +65,90 @@ function showInstall() {
   );
 }
 
+/* ------------------------------------------------------- shared logins --- */
+
+const field = (label, attrs) => {
+  const input = h('input', attrs);
+  return [h('label.field', h('span', label), input), input];
+};
+
+function busy(form, on) {
+  for (const control of form.querySelectorAll('button, input')) control.disabled = on;
+}
+
+async function showAccountLogin() {
+  const [idRow, login] = field('Login ID', { name: 'username', autocomplete: 'username', autocapitalize: 'none', required: true });
+  const [pwRow, password] = field('Password', { type: 'password', name: 'password', autocomplete: 'current-password', required: true });
+  const problem = h('p.problem', { role: 'alert' });
+  const form = h('form.card', {
+    async onsubmit(event) {
+      event.preventDefault();
+      problem.textContent = '';
+      busy(form, true);
+      submit.textContent = 'Signing in…';
+      try {
+        app.me = await app.client.accounts.signIn(login.value, password.value);
+        await enter();
+      } catch (error) {
+        console.error(error);
+        problem.textContent = error.code ? error.message : 'Could not sign in. Please try again.';
+        busy(form, false);
+        submit.textContent = 'Sign in';
+        password.value = '';
+        password.focus();
+      }
+    },
+  }, idRow, pwRow, problem);
+  const submit = h('button.btn.red', { type: 'submit' }, 'Sign in');
+  form.append(submit);
+  const first = h('p.muted');
+  door(h('h1', APP.name), form, first);
+  login.focus();
+  // Offered only until somebody has set the restaurant up.
+  try {
+    if (!(await app.client.accounts.isStarted())) {
+      fill(first, 'New restaurant? ', h('a', { href: '#', onclick(event) { event.preventDefault(); showAccountSetUp(); } }, 'Set it up'));
+    }
+  } catch (error) {
+    fill(first, error.message);
+  }
+}
+
+function showAccountSetUp() {
+  const [codeRow, code] = field('Setup code (shown under the setup SQL in Supabase)', { autocomplete: 'off', autocapitalize: 'characters', required: true });
+  const [nameRow, name] = field('Your name', { autocomplete: 'name', required: true, maxlength: 40 });
+  const [idRow, login] = field('Choose a login ID, such as admin', { name: 'username', autocomplete: 'username', autocapitalize: 'none', required: true });
+  const [pwRow, password] = field('Choose a password (at least 6 characters)', { type: 'password', autocomplete: 'new-password', required: true, minlength: 6 });
+  const [againRow, again] = field('Type the password again', { type: 'password', autocomplete: 'new-password', required: true });
+  const problem = h('p.problem', { role: 'alert' });
+  const form = h('form.card', {
+    async onsubmit(event) {
+      event.preventDefault();
+      problem.textContent = '';
+      if (password.value !== again.value) { problem.textContent = 'The two passwords are different.'; return; }
+      busy(form, true);
+      try {
+        app.me = await app.client.accounts.setUp({ code: code.value, name: name.value, login: login.value, password: password.value });
+        await enter();
+      } catch (error) {
+        console.error(error);
+        problem.textContent = error.code || error.message ? error.message : 'Could not set up. Please try again.';
+        busy(form, false);
+      }
+    },
+  }, codeRow, nameRow, idRow, pwRow, againRow, problem);
+  form.append(h('button.btn.red', { type: 'submit' }, 'Set up the restaurant'));
+  door(
+    h('h1', 'Set up the restaurant'),
+    h('p', 'Do this once, on one phone or computer. You become the Admin. Then add your staff’s logins under Configuration, Staff, and they sign in on their own phones with the same link.'),
+    form,
+    h('p.muted', h('a', { href: '#', onclick(event) { event.preventDefault(); showAccountLogin(); } }, 'Back to sign in')),
+  );
+  code.focus();
+}
+
 async function showLogin() {
+  if (app.client.accounts) { await showAccountLogin(); return; }
   let staff;
   try {
     staff = await app.client.staff();
@@ -299,7 +382,10 @@ async function main() {
     alertBox(`${what} was refused by the till: ${message} Check the table and enter it again if it is still needed.`, 'Not sent');
   });
 
-  if (!(await app.client.installed())) showInstall();
+  if (app.client.accounts) {
+    app.me = await app.client.me();
+    if (app.me) await enter(); else await showAccountLogin();
+  } else if (!(await app.client.installed())) showInstall();
   else {
     app.me = await app.client.me();
     if (app.me) await enter(); else await showLogin();

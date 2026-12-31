@@ -58,8 +58,8 @@ jobs:
       PGPASSWORD: test-only
     steps:
       - uses: actions/checkout@v4
-      - name: Create the roles Supabase already has
-        run: psql -v ON_ERROR_STOP=1 -c 'create role anon' -c 'create role authenticated'
+      - name: Add the parts of Supabase the setup relies on
+        run: psql -v ON_ERROR_STOP=1 -f tests/sql/supabase-stub.sql
       - name: Run the setup on an empty database
         run: psql -v ON_ERROR_STOP=1 -f app/saba-setup.sql
       - name: Check what it does

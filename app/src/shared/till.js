@@ -13,7 +13,7 @@
  * restaurant's trade on an ordinary computer; move closed orders out of memory
  * when start-up or a report becomes slow.
  */
-import { APP, COMMAND_PERMISSIONS, QUERY_PERMISSIONS, SYNC, KINDS, allowed, can, checkPermissions } from './config.js';
+import { APP, COMMAND_PERMISSIONS, QUERY_PERMISSIONS, ROLES, SYNC, KINDS, allowed, can, checkPermissions } from './config.js';
 import { COMMANDS } from './commands.js';
 import { QUERIES } from './queries.js';
 import { sampleRecords } from './sample.js';
@@ -86,10 +86,11 @@ export async function createTill({ store, crypto, uid, now = Date.now, host }) {
 
   const installed = () => records.all('device').length > 0;
 
-  async function install({ pin, sample = true, menu = 'restaurant' }) {
-    const weak = weakPin(pin);
+  /** With `accounts`, nobody gets a PIN: people sign in with their shared login. */
+  async function install({ pin, sample = true, menu = 'restaurant', accounts = false }) {
+    const weak = accounts ? '' : weakPin(pin);
     if (weak) refuse(weak);
-    const secret = await crypto.hash(pin);
+    const secret = accounts ? null : await crypto.hash(pin);
     return exclusive(async () => {
       // Anything at all in storage means this is not a new till. A browser that
       // has thrown away half its records must never be seeded over.
@@ -100,10 +101,46 @@ export async function createTill({ store, crypto, uid, now = Date.now, host }) {
       if (sample) for (const { kind, doc } of sampleRecords({ menu })) unit.put(kind, doc);
       const deviceId = uid('dev');
       unit.put('device', { id: 'identity', deviceId, tag: crypto.tag(), installedAt: now() });
-      unit.put('users', { id: 'usr-owner', name: 'Admin', role: 'owner', active: true });
-      unit.put('secrets', { id: 'usr-owner', ...secret });
+      if (!accounts) {
+        unit.put('users', { id: 'usr-owner', name: 'Admin', role: 'owner', active: true });
+        unit.put('secrets', { id: 'usr-owner', ...secret });
+      }
       await commit(unit);
     });
+  }
+
+  /**
+   * Signs in somebody whose shared login was checked a moment ago. Their name,
+   * role and access come from the staff list only the Admin can change, never
+   * from a record another device sent.
+   */
+  async function applyStaff({ id, name, role, active }) {
+    if (typeof id !== 'string' || !/^[\w-]{3,60}$/.test(id) || !ROLES[role]) refuse('That login is not set up properly. Ask the Admin.');
+    return exclusive(async () => {
+      const unit = new Unit(records);
+      const before = unit.get('users', id);
+      const next = { ...before, id, name: text(name, 40) || before?.name || 'Staff', role, active: Boolean(active) };
+      if (!before || before.name !== next.name || before.role !== next.role || before.active !== next.active) {
+        unit.put('users', next);
+      }
+      if (!next.active) for (const s of unit.all('sessions')) if (s.userId === id) unit.remove('sessions', s.id);
+      await commit(unit);
+      return publicUser(next);
+    });
+  }
+
+  async function accountLogin(staff) {
+    const user = await applyStaff(staff);
+    if (!staff.active) refuse('This login has been switched off. Ask the Admin.', { code: 'BAD_LOGIN', status: 401 });
+    const token = crypto.token();
+    const id = await crypto.digest(token);
+    await exclusive(async () => {
+      const unit = new Unit(records);
+      for (const old of unit.all('sessions')) if (old.expires < now()) unit.remove('sessions', old.id);
+      unit.put('sessions', { id, userId: user.id, at: now(), expires: now() + SESSION_MS });
+      await commit(unit);
+    });
+    return { token, user };
   }
 
   /* ----------------------------------------------------------- sign-in --- */
@@ -250,6 +287,7 @@ export async function createTill({ store, crypto, uid, now = Date.now, host }) {
     const me = identity();
     const ctx = {
       user, approver, uid, now: now(), device: me?.deviceId, taken: 0,
+      shared: Boolean(records.get('device', 'sync')?.accounts),
       takeNumber(unit) {
         ctx.taken += 1;
         const shared = numbers.shift();
@@ -282,6 +320,8 @@ export async function createTill({ store, crypto, uid, now = Date.now, host }) {
     };
     await exclusive(async () => {});
     if (repeat()) return structuredClone(repeat().result);
+    // With shared logins another phone may have just changed this table.
+    await cloud?.freshen?.();
 
     const { approverPin, ...args } = input && typeof input === 'object' ? input : {};
     const approver = approverPin ? await findApprover(approverPin, user) : null;
@@ -378,7 +418,9 @@ export async function createTill({ store, crypto, uid, now = Date.now, host }) {
 
   return {
     host, execute, query, login, logout, userFor, setPin, install, recoverOwner, backup, restore,
-    installed,
+    installed, applyStaff, accountLogin,
+    /** Whether this device signs people in with shared logins. */
+    accounts: () => Boolean(records.get('device', 'sync')?.accounts),
     staff: async () => {
       await exclusive(async () => {});
       return records.all('users')

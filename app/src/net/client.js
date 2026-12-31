@@ -190,9 +190,9 @@ export function createServerClient({ fetch, storage, EventSource, base = '' }) {
 const TOKEN_KEY = `${STORAGE}.session`;
 
 async function createBrowserClient() {
-  const [{ openStore }, { createTill }, { createCloud }, { crypto }, { allowed }] = await Promise.all([
+  const [{ openStore }, { createTill }, { createCloud }, { crypto }, { allowed }, { CLOUD }] = await Promise.all([
     import('../db/idb.js'), import('../shared/till.js'), import('../shared/sync.js'),
-    import('./crypto.js'), import('../shared/config.js'),
+    import('./crypto.js'), import('../shared/config.js'), import('../cloud.js'),
   ]);
   const till = await createTill({ store: await openStore(), crypto, uid, host: 'browser' });
   const cloud = createCloud({ till, fetch: (...args) => globalThis.fetch(...args) });
@@ -227,8 +227,17 @@ async function createBrowserClient() {
     return user;
   }
 
+  const accounts = CLOUD.url && CLOUD.key ? await sharedLogins({
+    till, cloud, url: CLOUD.url, key: CLOUD.key, needs,
+    execute: async (name, args) => till.execute(name, args, { user: await current(), opId: newOpId() }),
+  }) : null;
+  const sharedOnly = async () => {
+    if (accounts) throw new Refusal('This restaurant shares through staff logins, so this is not needed.', { code: 'CLOUD' });
+  };
+
   return {
     mode: 'browser',
+    accounts,
     installed: async () => till.installed(),
     install: (pin, menu) => till.install({ pin, menu }),
     staff: () => till.staff(),
@@ -254,15 +263,85 @@ async function createBrowserClient() {
     backup: async () => { await needs('setup'); return till.backup(); },
     restore: async (data) => { await needs('setup'); return till.restore(data); },
     cloud: {
-      test: async (input) => { await needs('setup'); return cloud.test(input); },
-      connect: async (input) => { await needs('setup'); return cloud.connect(input); },
-      disconnect: async () => { await needs('setup'); return cloud.disconnect(); },
-      sync: async () => { await needs('bill|setup'); await cloud.syncNow(); return cloud.status(); },
-      pairing: async () => { await needs('setup'); return cloud.pairing(); },
+      test: async (input) => { await needs('setup'); await sharedOnly(); return cloud.test(input); },
+      connect: async (input) => { await needs('setup'); await sharedOnly(); return cloud.connect(input); },
+      disconnect: async () => { await needs('setup'); await sharedOnly(); return cloud.disconnect(); },
+      sync: async () => { await needs(accounts ? 'any' : 'bill|setup'); await cloud.syncNow(); return cloud.status(); },
+      pairing: async () => { await needs('setup'); await sharedOnly(); return cloud.pairing(); },
     },
     onChange: (listener) => changes.add(listener),
     onStatus: (listener) => cloud.onStatus(() => listener()),
     onRejected: () => {},
+  };
+}
+
+/**
+ * Staff logins kept in Supabase (see shared/accounts.js). Every phone that
+ * opens the site signs in to the same restaurant; nobody needs a PIN.
+ */
+export async function sharedLogins({ till, cloud, url, key, needs, execute }) {
+  const { createAccounts, checkPassword, loginEmail, loginOf } = await import('../shared/accounts.js');
+  const remote = createAccounts({ url: url.trim().replace(/\/+$/, ''), key: key.trim(), fetch: (...args) => globalThis.fetch(...args) });
+  const toStaff = (row) => ({ id: row.saba_id, name: row.name, role: row.role, active: row.active });
+
+  async function enter(session, row, { found = false } = {}) {
+    if (!row) throw new Refusal('This login is not on the staff list, or has been switched off. Ask the Admin.', { code: 'BAD_LOGIN' });
+    if (!till.installed()) await till.install({ accounts: true, sample: found });
+    await cloud.useAccount({ url: remote.url, key: remote.key, session, staffId: row.saba_id, found });
+    const result = await till.accountLogin(toStaff(row));
+    localStorage.setItem(TOKEN_KEY, result.token);
+    return result.user;
+  }
+
+  /** The Admin's own Supabase session, refreshed if it is about to run out. */
+  async function admin() {
+    await needs('setup');
+    await cloud.syncNow();
+    const session = till.internal.records.get('device', 'sync')?.session;
+    if (!session?.access) throw new Refusal('Sign out and sign in again, then try once more.', { code: 'SIGN_IN' });
+    return session;
+  }
+
+  /** Makes the login, or finds the one an earlier attempt left without a staff row. */
+  async function makeLogin(login, password) {
+    try {
+      return (await remote.signUp(login, password)).id;
+    } catch (error) {
+      if (!/already taken/.test(error.message)) throw error;
+      let leftover;
+      try { leftover = await remote.signIn(login, password); } catch { throw error; }
+      if (await remote.me(leftover).catch(() => null)) throw error;
+      return leftover.userId;
+    }
+  }
+
+  return {
+    isStarted: () => remote.isStarted(),
+    async signIn(login, password) {
+      const session = await remote.signIn(login, password);
+      return enter(session, await remote.me(session));
+    },
+    async setUp({ code, name, login, password }) {
+      if (!String(code || '').trim()) throw new Refusal('Enter the setup code shown under the setup SQL.');
+      const { session } = await remote.signUp(login, password);
+      await remote.start(session, { login: loginOf(loginEmail(login)), name, code });
+      return enter(session, await remote.me(session), { found: true });
+    },
+    logins: async () => (await remote.staff(await admin())).map((row) => ({ ...row, login: loginOf(row.login) })),
+    async addLogin({ name, login, role, password }) {
+      const session = await admin();
+      const id = loginOf(loginEmail(login));
+      checkPassword(password);
+      const { id: sabaId } = await execute('saveUser', { user: { name, role, active: true } });
+      const userId = await makeLogin(login, password);
+      await remote.addStaff(session, { user_id: userId, login: id, saba_id: sabaId, name, role, active: true });
+    },
+    async updateLogin(row, changes) {
+      const session = await admin();
+      await remote.updateStaff(session, row.user_id, changes);
+      await execute('saveUser', { user: { id: row.saba_id, ...changes } }).catch(() => {});
+    },
+    setPassword: async (row, password) => remote.setPassword(await admin(), row.user_id, password),
   };
 }
 

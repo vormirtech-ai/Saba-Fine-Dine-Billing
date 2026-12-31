@@ -97,36 +97,51 @@ printer prints it as a 32 mm black-and-white picture, which works on 58 mm and
 `python tools/print-logo.py app/assets/saba-logo.png server/logo.js logo-preview.png`
 (it needs `pip install pillow`).
 
-## Sharing between tills (optional)
+## One link for every phone (staff logins)
 
-Screens on one server do not need this. It is for separate tills.
+The website (GitHub Pages) can run the whole restaurant: every phone opens the
+same link, staff sign in with their own login ID and password, and everyone
+works on the same tables, menu and bills. Supabase keeps the logins and the
+records. It takes about 10 minutes, once:
 
-1. Create a project at [supabase.com](https://supabase.com).
-2. In Saba, click the sharing label in the top bar and choose **Database setup**.
-   Paste all of the SQL into Supabase's SQL editor and run it.
-3. In Supabase, copy the **Project URL** and the **anon public** key. Do not use
-   the service_role or secret key.
-4. In Saba, choose **Connect** and enter both. The first till's records are
-   copied to the new database.
-5. On each other till, use **Pair a device** and scan or paste the code. Saba
-   asks before replacing that till's menu, tables, settings and customers, and
-   saves a backup first. Its own bills and staff stay.
+1. Create a free project at [supabase.com](https://supabase.com).
+2. Open **SQL Editor**, paste all of [`app/saba-setup.sql`](../app/saba-setup.sql)
+   and click **Run**. Below the SQL it shows **Your setup code**. Write it down.
+3. Open **Authentication, Sign In / Providers, Email**. Keep Email on, and turn
+   **Confirm email** off. Staff log in with a login ID, not a real mailbox.
+4. Open **Project Settings, API** (or **Connect**) and copy the **Project URL**
+   and the **anon public** key. Never use the `service_role` or secret key.
+5. On GitHub, open `app/src/cloud.js`, click the pencil, paste the two values
+   between the quotes and click **Commit changes** on `main`. The site updates
+   in about two minutes.
+6. Open the site. Choose **New restaurant? Set it up**, enter the setup code,
+   your name, a login ID and a password. You are the Admin. This device's menu
+   becomes the restaurant's menu.
+7. In **Configuration, Billing User Profile**, choose **+ Add Staff** for each
+   person: name, login ID, password and role.
+8. On each phone, open the same link and sign in. Nothing else to set up.
 
 Good to know:
 
-- **Bills** can only be changed on the till that made them. Other tills can view
-  them, and they count in reports. **Tables, kitchen tickets and Day End are not
-  shared**, so use the server version if several screens serve the same tables.
-- **Staff names** are shared, but not PINs or roles. Staff from another till
-  start switched off, and that till's Admin gives them a role and PIN.
-- **Bill numbers** come from the shared database. When it cannot be reached, the
-  number ends with that till's own code, such as `42-K7P`, so none can repeat.
-  Browser tills that are not sharing always add it. Numbers can have gaps. Ask
-  your accountant whether this numbering suits your invoices.
-- **Customer balances** (dues, wallet and points) reach other tills at the next
-  sync. While a till is offline, its balances can be out of date. Two offline
-  tills could spend the same wallet money.
-- Free Supabase projects can pause when unused. Check its current limits.
+- **Only signed-in staff reach the records.** The anon key in `cloud.js` is
+  public by design: on its own it opens nothing. Only the Admin can add staff,
+  change roles, switch a login off or set a new password. Switching a login off
+  signs that person out on every phone within a minute.
+- **Every phone works on every table.** When two phones change the same order
+  within a few seconds, the later change can be lost, so the app refreshes a
+  table before each action. Check the table if it says somebody changed it.
+- **No PINs.** Approvals that would ask for a manager's PIN must be done by the
+  manager signed in on their own phone. Cancelling a bill needs a login that is
+  allowed to cancel.
+- **Printing** opens the phone's print window. Kitchen and bill printers on the
+  restaurant's network only work with the till computer version.
+- **Bill numbers** come from Supabase. Offline, a number ends with that phone's
+  own code, such as `42-K7P`, so none can repeat.
+- A staff member who knows how could still change records directly with their
+  own login, so give logins only to people you trust with the till.
+- The till computer version does not connect to a database set up this way.
+- Free Supabase projects pause after a week without use. Check its current
+  limits. Keep backups (Configuration, Backup).
 
 ## GitHub Pages (browser version)
 

@@ -6,15 +6,15 @@
 // Starts with STORAGE from config.js. Other apps share this address, so only
 // caches whose names start with it may be deleted.
 const PREFIX = 'saba-billing-3e7a-';
-const CACHE = `${PREFIX}3.1.0`;
+const CACHE = `${PREFIX}3.2.0`;
 const FILES = [
   './', 'index.html', 'manifest.webmanifest', 'saba-setup.sql', 'styles/app.css',
   'assets/saba-icon.png', 'assets/saba-logo.png',
-  'src/watchdog.js', 'src/main.js', 'src/mode.js',
+  'src/watchdog.js', 'src/main.js', 'src/mode.js', 'src/cloud.js',
   ...['app', 'csv', 'dom', 'icons', 'qr', 'ui'].map((name) => `src/core/${name}.js`),
   'src/db/idb.js', 'src/net/client.js', 'src/net/crypto.js',
   ...['commands', 'config', 'day', 'money', 'orders', 'pricing', 'queries', 'receipt', 'reports', 'sample',
-    'sync', 'till', 'unit'].map((name) => `src/shared/${name}.js`),
+    'sync', 'till', 'unit', 'accounts'].map((name) => `src/shared/${name}.js`),
   ...['billing', 'customer', 'dashboard', 'dish', 'kitchen', 'manage', 'order', 'orders', 'part', 'pay',
     'reports', 'setup', 'tables'].map((name) => `src/views/${name}.js`),
 ];

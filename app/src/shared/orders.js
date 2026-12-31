@@ -83,10 +83,16 @@ export function assertDayOpen(u, ctx, at) {
 
 export const ACTIVE = ['OPEN', 'BILLED', 'PAID'];
 
+/**
+ * Whether this device may work on an order. With shared logins every phone
+ * works on every table; otherwise an order belongs to the till that opened it.
+ */
+export const ours = (ctx, order) => Boolean(ctx.shared) || !order.origin || order.origin === ctx.device;
+
 export function loadOrder(u, ctx, id, { rev, statuses } = {}) {
   const order = u.get('orders', id);
   if (!order) refuse('That order could not be found.', { status: 404 });
-  if (order.origin && order.origin !== ctx.device) {
+  if (!ours(ctx, order)) {
     refuse('This bill belongs to another till, so it can only be changed there.');
   }
   if (rev !== undefined && rev !== order.rev) {
@@ -114,8 +120,7 @@ export function storeOrder(u, ctx, order) {
 }
 
 export const ordersOnTable = (u, ctx, tableId) => u.all('orders').filter((order) =>
-  order.tableId === tableId && ACTIVE.includes(order.status)
-  && (!order.origin || order.origin === ctx.device));
+  order.tableId === tableId && ACTIVE.includes(order.status) && ours(ctx, order));
 
 export const unsentLines = (order) =>
   liveLines(order).filter((line) => !line.kotId && !line.movedFrom && !line.sent);

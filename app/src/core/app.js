@@ -67,6 +67,11 @@ export async function act(name, args = {}, { quiet = false } = {}) {
       return result;
     } catch (error) {
       const needsPin = error.ability || (error.code === 'BAD_PIN' && extra.approverPin);
+      // Shared logins have no PINs: a manager does it on their own phone instead.
+      if (needsPin && app.client.accounts) {
+        if (!quiet) await alertBox(`${error.message} Ask a manager or the Admin to do this signed in on their own phone.`, 'Needs a manager');
+        return null;
+      }
       if (error.code === 'NEEDS_APPROVAL' || needsPin) {
         const answer = await formDialog('Approval needed', [
           ...(error.needsReason || (extra.reason && needsPin) ? [{ key: 'reason', label: 'Reason', type: 'textarea', required: true }] : []),

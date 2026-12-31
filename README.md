@@ -85,10 +85,11 @@ Configuration. To train staff, tick **practice menu** when setting up a till
   are never shared, and are not in backups.
 - Removing money from a bill needs a reason and somebody allowed to approve it,
   and it is kept in an audit trail. [Who can do what](docs/USING.md#who-can-do-what)
-- **Sharing is optional.** Anyone who has the Supabase anon key can read and
-  change everything shared, **including customers' names, phone numbers and
-  addresses**. Keep the key and the pairing code private. Never use the
-  `service_role` or secret key. If the key leaks, replace it in Supabase.
+- **Staff logins (optional)** put the website on Supabase so every phone signs in
+  to one restaurant. Only active staff can read or change the records, and only
+  the Admin manages logins and roles. The anon key in `app/src/cloud.js` opens
+  nothing on its own. Never use the `service_role` or secret key.
+  [Set it up](docs/INSTALL.md#one-link-for-every-phone-staff-logins)
 - Records that arrive from the shared database cannot change this till's own
   bills, give anyone a role or set a PIN. They can change shared records such as
   the menu, prices, settings and customers.
@@ -97,15 +98,16 @@ Configuration. To train staff, tick **practice menu** when setting up a till
 ## Tests
 
 ```
-npm test               87 tests: rules, server, printing, sharing, both versions compared
-npm run sabotage       breaks 23 rules one at a time and checks the tests notice
+npm test               94 tests: rules, server, printing, sharing, logins, both versions compared
+npm run sabotage       breaks 26 rules one at a time and checks the tests notice
 npm run test:browser   27 tests in real Chromium (needs Python and Playwright)
 ```
 
 `npm test` uses real servers, real SQLite databases and real HTTP. Sharing is
 tested against a small stand-in for Supabase. That stand-in does not run the
-setup SQL, so GitHub Actions runs `app/saba-setup.sql` on a real PostgreSQL.
-**It has not been tried on a live Supabase project.**
+setup SQL, so GitHub Actions runs `app/saba-setup.sql` on a real PostgreSQL,
+with a stand-in for Supabase's sign-in tables, and checks who can see and
+change what. **It has not been tried on a live Supabase project.**
 
 Not tested: real printers, Safari or Firefox, years of records, and a full
 service in a working restaurant.

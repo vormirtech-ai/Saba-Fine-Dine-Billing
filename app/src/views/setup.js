@@ -125,13 +125,15 @@ export async function openSharing() {
   const { cloud = {} } = await app.client.status();
   const admin = can('setup');
   const on = cloud.state && cloud.state !== 'off';
+  // With shared logins, signing in is what connects; there is nothing to change.
+  const logins = Boolean(app.client.accounts);
   const alone = app.client.mode === 'server'
     ? 'Every screen on this restaurant’s network uses this till computer. Nothing is shared with other tills or kept online.'
     : 'Bills made here are stored only in this browser. Clearing its site data deletes them. Save backups, or connect a shared database.';
   const facts = {
     off: alone,
     syncing: 'Connecting to the shared database…',
-    shared: 'This till is sharing its records.',
+    shared: logins ? 'Every phone that signs in shares this restaurant’s records.' : 'This till is sharing its records.',
     error: `${cloud.error} Work continues here and will be sent when the connection is back.`,
   };
   const choice = await dialog('Sharing', (close) => ({
@@ -141,13 +143,13 @@ export async function openSharing() {
         h('div', h('small', 'Database'), cloud.url),
         h('div', h('small', 'Last shared'), cloud.lastSync ? new Date(cloud.lastSync).toLocaleString() : 'Not since this till started'),
         h('div', h('small', 'Waiting to be sent'), String(cloud.queued || 0))),
-      !admin && h('p.muted', 'Only the Admin can change sharing.')),
+      !admin && !logins && h('p.muted', 'Only the Admin can change sharing.')),
     actions: [
       admin && button('Database setup', () => close('sql'), 'line'),
-      admin && !on && button('Connect', () => close('connect')),
-      on && can('bill|setup') && button('Sync now', () => close('sync')),
-      admin && on && button('Pair a device', () => close('pair'), 'slate'),
-      admin && on && button('Turn off', () => close('off'), 'danger'),
+      admin && !on && !logins && button('Connect', () => close('connect')),
+      on && (logins || can('bill|setup')) && button('Sync now', () => close('sync')),
+      admin && on && !logins && button('Pair a device', () => close('pair'), 'slate'),
+      admin && on && !logins && button('Turn off', () => close('off'), 'danger'),
     ].filter(Boolean),
   }));
   if (choice === 'sql') { await showSql(); openSharing(); }

@@ -13,7 +13,7 @@ import { dayTotals } from './reports.js';
 import { refuse } from './unit.js';
 import {
   ACTIVE, applyDetails, approve, assertDayOpen, audit, checkDiscount, cleanPhone, closeOrder, collect,
-  customerBalance, lastClose, ledger, loadOrder, makeKot, newOrder, orderLabel, ordersOnTable, pay,
+  customerBalance, lastClose, ledger, loadOrder, makeKot, newOrder, orderLabel, ordersOnTable, ours, pay,
   placeOnTable, raiseBill, settingsOf, storeOrder, tariffOf, text, today, undoLedger, unsentLines,
   upsertCustomer, voidFromLine, whole, writeDraft,
 } from './orders.js';
@@ -349,8 +349,10 @@ const orderCommands = {
       rev, statuses: ['OPEN', 'BILLED', 'PAID', 'SETTLED', 'ADVANCE'],
     });
     const why = required(reason, 'a cancel reason');
-    // The password is always asked for, even when a manager is signed in.
-    if (!can(ctx.approver, 'cancel')) {
+    // The PIN is always asked for, even when a manager is signed in. With shared
+    // logins there are no PINs: the person signed in by password must be allowed.
+    const approver = ctx.approver || (ctx.shared && can(ctx.user, 'cancel') ? ctx.user : null);
+    if (!can(approver, 'cancel')) {
       refuse('Enter the password of somebody who can cancel bills.', {
         code: 'NEEDS_APPROVAL', status: 403, ability: 'cancel',
       });
@@ -375,10 +377,10 @@ const orderCommands = {
     for (const kot of order.kots) if (kot.status === 'NEW') kot.status = 'CANCELLED';
     order.status = 'CANCELLED';
     order.cancelled = {
-      at: ctx.now, day: today(u, ctx), by: ctx.user.name, approvedBy: ctx.approver.name, reason: why,
+      at: ctx.now, day: today(u, ctx), by: ctx.user.name, approvedBy: approver.name, reason: why,
     };
     audit(u, ctx, 'CANCEL', `Cancelled ${orderLabel(order)}`, {
-      orderId, paise: total, reason: why, approvedBy: ctx.approver.name,
+      orderId, paise: total, reason: why, approvedBy: approver.name,
     });
     storeOrder(u, ctx, order);
     return done(order, { refunded: sum(order.refunds.map((r) => r.paise)) });
@@ -472,8 +474,7 @@ const kitchenCommands = {
   /** The MFR box: type a number, mark the food ready. */
   markReady(u, ctx, { number, kind }) {
     const wanted = text(number, 20).toUpperCase();
-    const mine = u.all('orders').filter((order) =>
-      order.origin === ctx.device && KITCHEN_STATUSES.includes(order.status));
+    const mine = u.all('orders').filter((order) => ours(ctx, order) && KITCHEN_STATUSES.includes(order.status));
     let found = 0;
     for (const { id } of mine) {
       const order = u.get('orders', id);
@@ -615,8 +616,7 @@ const cashCommands = {
   closeDay(u, ctx, { countedPaise, openingPaise, confirmOpen }) {
     const counted = whole(countedPaise, 'counted cash');
     const before = lastClose(u, ctx.device);
-    const openBills = u.all('orders').filter((order) =>
-      order.origin === ctx.device && ACTIVE.includes(order.status)).length;
+    const openBills = u.all('orders').filter((order) => ours(ctx, order) && ACTIVE.includes(order.status)).length;
     if (openBills && !confirmOpen) {
       refuse(`${openBills} ${openBills === 1 ? 'order is' : 'orders are'} still open. Settle them, or confirm to carry them into the next day.`, {
         code: 'OPEN_BILLS',
@@ -956,7 +956,8 @@ const setupCommands = {
         active: Boolean(user.active ?? before?.active ?? true),
       };
     });
-    if (!u.all('users').some((other) => other.role === 'owner' && other.active && u.get('secrets', other.id))) {
+    // With shared logins the database itself keeps an Admin (saba_keep_admin).
+    if (!ctx.shared && !u.all('users').some((other) => other.role === 'owner' && other.active && u.get('secrets', other.id))) {
       refuse('At least one active Admin with a PIN is needed, or nobody could get back in.');
     }
     const saved = u.get('users', result.id);
