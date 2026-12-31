@@ -17,7 +17,9 @@ export const test = (name, fn) => cases.push({ suite: current, name, fn });
 
 // One counter for every suite. Separate "random" ranges overlap sooner or later,
 // and then the failure reads as "fetch failed" with no hint of the cause.
-let port = 41000 + (process.pid % 2000) * 10;
+// It stays below 40,000: Windows reserves blocks above 49,152 for itself, and
+// a test given one of those fails with "listen EACCES".
+let port = 20000 + (process.pid % 1900) * 10;
 export const nextPort = () => { port += 1; return port; };
 
 export async function run() {
