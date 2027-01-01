@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>Saba has moved</title>
+  <meta http-equiv="refresh" content="3; url=https://vormirtech-ai.github.io/saba-pos/">
+  <style>
+    body { margin: 0; min-height: 100vh; display: grid; place-items: center; background: #011b32; color: #fff; font: 16px system-ui, sans-serif; text-align: center; }
+    a { color: #f2c46d; font-weight: 600; }
+  </style>
+  <script>
+    // This address is the old copy of Saba. The restaurant now runs at saba-pos,
+    // where staff sign in with their logins. Retire the old copy's offline
+    // worker (only its own; saba-pos shares this website), then move on.
+    (function () {
+      var target = 'https://vormirtech-ai.github.io/saba-pos/' + (location.hash || '');
+      var go = function () { location.replace(target); };
+      var sw = navigator.serviceWorker;
+      if (!sw || !sw.getRegistrations) return go();
+      sw.getRegistrations().then(function (all) {
+        return Promise.all(all.filter(function (r) { return r.scope.indexOf('/Saba-Fine-Dine-Billing/') !== -1; })
+          .map(function (r) { return r.unregister(); }));
+      }).then(go, go);
+      setTimeout(go, 1500);
+    })();
+  </script>
+</head>
+<body>
+  <p>Saba has moved.<br><a href="https://vormirtech-ai.github.io/saba-pos/">Open Saba</a></p>
+</body>
+</html>

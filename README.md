@@ -1,3 +1,5 @@
+> **Moved.** This is an old copy. Saba now runs at https://vormirtech-ai.github.io/saba-pos/ (repository `saba-pos`), and this site's address sends visitors there.
+
 <p align="center"><img src="app/assets/saba-logo.png" alt="Saba Fine Dine" width="160"></p>
 
 # Saba Restaurant Suite
